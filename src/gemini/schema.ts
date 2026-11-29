@@ -6,13 +6,12 @@ export const MIN_TURNS = 5;
 export const MAX_TURNS = 7;
 
 /**
- * Gemini `responseSchema` (OpenAPI subset), parameterized by the active lineup. With `memory`, the same
- * call also returns a one-line summary for history.md, one memo per character, and each character's
- * updated overall impression of the user (see src/memory.ts).
+ * Gemini `responseSchema` (OpenAPI subset) for the banter, parameterized by the active lineup.
+ * Memory is not part of it: it is written by a separate call after the banter (see buildMemorySchema).
  */
 export function buildResponseSchema(
   lineupIds: readonly [SpeakerId, SpeakerId] = ["angel", "devil"],
-  options: { memory?: boolean; turns?: { min: number; max: number } } = {},
+  options: { turns?: { min: number; max: number } } = {},
 ) {
   const turnRange = options.turns ?? { min: MIN_TURNS, max: MAX_TURNS };
   const base = {
@@ -37,34 +36,33 @@ export function buildResponseSchema(
     required: ["language", "turns"],
     propertyOrdering: ["language", "turns"],
   } as const;
-  if (!options.memory) return base;
+  return base;
+}
+
+/**
+ * Gemini `responseSchema` for the memory call: a one-line summary for history.md, one memo per character,
+ * and each character's updated overall impression of the user (see src/memory.ts).
+ */
+export function buildMemorySchema(lineupIds: readonly [SpeakerId, SpeakerId] = ["angel", "devil"]) {
   return {
-    ...base,
+    type: "OBJECT",
     properties: {
-      ...base.properties,
-      memory: {
+      summary: { type: "STRING" },
+      [lineupIds[0]]: { type: "STRING" },
+      [lineupIds[1]]: { type: "STRING" },
+      impressions: {
         type: "OBJECT",
         properties: {
-          summary: { type: "STRING" },
           [lineupIds[0]]: { type: "STRING" },
           [lineupIds[1]]: { type: "STRING" },
-          impressions: {
-            type: "OBJECT",
-            properties: {
-              [lineupIds[0]]: { type: "STRING" },
-              [lineupIds[1]]: { type: "STRING" },
-            },
-            required: [lineupIds[0], lineupIds[1]],
-            propertyOrdering: [lineupIds[0], lineupIds[1]],
-          },
         },
-        required: ["summary", lineupIds[0], lineupIds[1], "impressions"],
-        propertyOrdering: ["summary", lineupIds[0], lineupIds[1], "impressions"],
+        required: [lineupIds[0], lineupIds[1]],
+        propertyOrdering: [lineupIds[0], lineupIds[1]],
       },
     },
-    required: [...base.required, "memory"],
-    propertyOrdering: [...base.propertyOrdering, "memory"],
-  };
+    required: ["summary", lineupIds[0], lineupIds[1], "impressions"],
+    propertyOrdering: ["summary", lineupIds[0], lineupIds[1], "impressions"],
+  } as const;
 }
 
 export const RESPONSE_SCHEMA = buildResponseSchema(["angel", "devil"]);
@@ -72,11 +70,8 @@ export const RESPONSE_SCHEMA = buildResponseSchema(["angel", "devil"]);
 /** The pair's answer to the user's reply: always Counter, then Lead (feature: reply, R-3). */
 export const REPLY_TURNS = 2;
 
-export function buildReplySchema(
-  lineupIds: readonly [SpeakerId, SpeakerId] = ["angel", "devil"],
-  options: { memory?: boolean } = {},
-) {
-  return buildResponseSchema(lineupIds, { ...options, turns: { min: REPLY_TURNS, max: REPLY_TURNS } });
+export function buildReplySchema(lineupIds: readonly [SpeakerId, SpeakerId] = ["angel", "devil"]) {
+  return buildResponseSchema(lineupIds, { turns: { min: REPLY_TURNS, max: REPLY_TURNS } });
 }
 
 const BOLD = /\*\*(.+?)\*\*/g;
@@ -117,20 +112,23 @@ function stripCodeFence(text: string): string {
 interface RawOutput {
   language?: unknown;
   turns: unknown[];
-  memory?: unknown;
 }
 
-function parseRawOutput(raw: string): RawOutput | null {
+function parseJson(raw: string): Record<string, unknown> | null {
   let data: unknown;
   try {
     data = JSON.parse(stripCodeFence(raw));
   } catch {
     return null;
   }
-  if (!data || typeof data !== "object") return null;
-  const obj = data as { language?: unknown; turns?: unknown; memory?: unknown };
-  if (!Array.isArray(obj.turns)) return null;
-  return obj as RawOutput;
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  return data as Record<string, unknown>;
+}
+
+function parseRawOutput(raw: string): RawOutput | null {
+  const obj = parseJson(raw);
+  if (!obj || !Array.isArray(obj.turns)) return null;
+  return obj as unknown as RawOutput;
 }
 
 /**
@@ -180,8 +178,7 @@ export function parseDialogue(
   const turns = merged.length > MAX_TURNS ? merged.slice(0, MAX_TURNS) : merged;
 
   if (turns.length < MIN_TURNS) return null;
-  const memory = parseMemory(obj.memory, lineup);
-  return memory ? { language, turns, memory } : { language, turns };
+  return { language, turns };
 }
 
 /**
@@ -192,20 +189,31 @@ export function parseDialogue(
 export function parseReply(
   raw: string,
   lineup: readonly [CharacterSpec, CharacterSpec] = DEFAULT_LINEUP,
-): { turns: Turn[]; memory?: DialogueMemory } | null {
+): { turns: Turn[] } | null {
   const obj = parseRawOutput(raw);
   if (!obj) return null;
   const [lead, counter] = lineup;
   const turns = cleanTurns(obj.turns, lineup).slice(0, REPLY_TURNS);
   if (turns.length !== REPLY_TURNS || turns[0].speaker !== counter.id || turns[1].speaker !== lead.id) return null;
-  const memory = parseMemory(obj.memory, lineup);
-  return memory ? { turns, memory } : { turns };
+  return { turns };
 }
 
-/** Memory is a bonus: anything malformed is dropped instead of failing the banter. */
-function parseMemory(raw: unknown, lineup: readonly [CharacterSpec, CharacterSpec]): DialogueMemory | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
-  const obj = raw as Record<string, unknown>;
+/**
+ * Parses the memory call's answer (see buildMemorySchema). Memory is a bonus: anything malformed or empty
+ * returns null and is simply not recorded.
+ */
+export function parseMemoryOutput(
+  raw: string,
+  lineup: readonly [CharacterSpec, CharacterSpec] = DEFAULT_LINEUP,
+): DialogueMemory | null {
+  const obj = parseJson(raw);
+  return obj ? parseMemory(obj, lineup) ?? null : null;
+}
+
+function parseMemory(
+  obj: Record<string, unknown>,
+  lineup: readonly [CharacterSpec, CharacterSpec],
+): DialogueMemory | undefined {
   const oneLine = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
   // An impression may be a short list: keep its lines, drop blank ones and stray spaces.
   const lines = (v: unknown) =>

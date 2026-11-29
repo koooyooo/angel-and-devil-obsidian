@@ -70,11 +70,18 @@ describe("buildSystemPrompt", () => {
 });
 
 describe("buildRequest", () => {
-  it("requests JSON with the response schema", () => {
+  it("requests JSON with the response schema and disables thinking", () => {
     const { body } = buildRequest({ text: "hello world", language: "auto", rounds: 3, model: "m" });
-    const b = body as { generationConfig: { responseMimeType: string; responseSchema: unknown } };
+    const b = body as {
+      generationConfig: {
+        responseMimeType: string;
+        responseSchema: unknown;
+        thinkingConfig: { thinkingBudget: number };
+      };
+    };
     expect(b.generationConfig.responseMimeType).toBe("application/json");
     expect(b.generationConfig.responseSchema).toBeTruthy();
+    expect(b.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
   });
 });
 

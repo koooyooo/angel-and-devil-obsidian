@@ -49,11 +49,6 @@ export interface Turn {
 export interface Dialogue {
   language: Lang;
   turns: Turn[];
-  /**
-   * Present only when memory is on and the model filled it in (see src/memory.ts).
-   * After a reply, this is the memory written by the reply generation (it covers the whole exchange).
-   */
-  memory?: DialogueMemory;
   /** Present once the user has replied (at most once per banter). */
   reply?: DialogueReply;
 }

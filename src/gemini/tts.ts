@@ -54,6 +54,13 @@ export function stripMarkup(text: string): string {
  */
 export type TtsRequestShape = "metadata" | "transcript";
 
+/**
+ * Single-turn, single-speaker request shapes:
+ * - "metadata": text + speechMetadata { style } with a single prebuilt voice.
+ * - "plain": text only (fallback when the API rejects speechMetadata with 400).
+ */
+export type SingleTurnTtsShape = "metadata" | "plain";
+
 function resolveSpec(speakerId: SpeakerId, lineup: readonly [CharacterSpec, CharacterSpec]): CharacterSpec | undefined {
   return lineup.find((c) => c.id === speakerId) ?? BUILTIN_CHARACTERS[speakerId];
 }
@@ -62,6 +69,31 @@ function withConsistencyDirective(style: string): string {
   const trimmed = style.trim();
   if (!trimmed) return VOICE_CONSISTENCY_DIRECTIVE;
   return `${trimmed}; ${VOICE_CONSISTENCY_DIRECTIVE}`;
+}
+
+export function buildSingleTurnTtsRequest(
+  turn: Turn,
+  cfg: TtsConfig,
+  shape: SingleTurnTtsShape = "metadata",
+  lineup: readonly [CharacterSpec, CharacterSpec] = DEFAULT_LINEUP,
+): unknown {
+  const spec = resolveSpec(turn.speaker, lineup);
+  const style = cfg.styles[turn.speaker] ?? spec?.defaultStyle ?? "";
+  const voiceName = cfg.voices[turn.speaker] ?? spec?.defaultVoice ?? "Leda";
+  const text = stripMarkup(turn.text);
+  const part =
+    shape === "metadata"
+      ? { text, speechMetadata: { style: withConsistencyDirective(style) } }
+      : { text };
+  return {
+    contents: [{ role: "user", parts: [part] }],
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      speechConfig: {
+        voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+      },
+    },
+  };
 }
 
 export function buildTtsRequest(
@@ -126,14 +158,51 @@ export function extractAudio(body: unknown): { mimeType?: string; data: Uint8Arr
 }
 
 /**
- * TtsService (design doc §5.9): turns → WAV bytes. Knows nothing about the UI or playback.
- * The dialogue is synthesized in chunks of TTS_CHUNK_TURNS turns (in parallel) and joined into one WAV.
+ * TtsService (design doc §5.9): turns → audio clips / WAV bytes. Knows nothing about the UI or playback.
+ * `synthesizeTurns` fires one single-speaker request per turn in parallel so playback can begin as soon
+ * as turn 0 arrives without waiting for the rest of the banter.
  */
 export class TtsService {
   /** Remembered after the first fallback so later calls go straight to the shape that works. */
   private shape: TtsRequestShape = "metadata";
+  private singleShape: SingleTurnTtsShape = "metadata";
 
   constructor(private readonly client: GeminiClient) {}
+
+  /** Fires one single-speaker TTS request per turn in parallel; returns a Promise per turn in order. */
+  synthesizeTurns(
+    turns: Turn[],
+    cfg: TtsConfig,
+    lineup: readonly [CharacterSpec, CharacterSpec] = DEFAULT_LINEUP,
+  ): Promise<PcmClip>[] {
+    return turns.map((turn) => this.synthesizeTurn(turn, cfg, lineup));
+  }
+
+  async synthesizeTurn(
+    turn: Turn,
+    cfg: TtsConfig,
+    lineup: readonly [CharacterSpec, CharacterSpec] = DEFAULT_LINEUP,
+  ): Promise<PcmClip> {
+    let body: unknown;
+    try {
+      body = await this.client.generateContent(
+        cfg.model,
+        buildSingleTurnTtsRequest(turn, cfg, this.singleShape, lineup),
+        TTS_TIMEOUT_MS,
+      );
+    } catch (e) {
+      const rejectedShape = e instanceof GeminiError && e.kind === "unknown" && e.status === 400;
+      if (!rejectedShape || this.singleShape === "plain") throw e;
+      this.singleShape = "plain";
+      body = await this.client.generateContent(
+        cfg.model,
+        buildSingleTurnTtsRequest(turn, cfg, this.singleShape, lineup),
+        TTS_TIMEOUT_MS,
+      );
+    }
+    const audio = extractAudio(body);
+    return extractPcm(audio.data, audio.mimeType);
+  }
 
   async synthesize(
     turns: Turn[],

@@ -2,12 +2,21 @@ import { DEFAULT_LINEUP, charName } from "../characters";
 import { LANGUAGES, detectLanguage, languageName } from "../lang";
 import type { NoteKind, PromptMemo } from "../memory";
 import memoryRules from "../prompts/memory.md";
+import memoryWriteRules from "../prompts/memory-write.md";
 import replyRules from "../prompts/reply.md";
 import rules from "../prompts/rules.md";
 import type { CharacterSpec, Dialogue, DialogueMemory, Lang, Rounds, SpeakerId, Turn } from "../types";
-import type { GeminiClient } from "./client";
+import type { GeminiClient, GenerateUsage } from "./client";
 import { GeminiError } from "./errors";
-import { buildReplySchema, buildResponseSchema, parseDialogue, parseReply, turnCountFor } from "./schema";
+import {
+  buildMemorySchema,
+  buildReplySchema,
+  buildResponseSchema,
+  parseDialogue,
+  parseMemoryOutput,
+  parseReply,
+  turnCountFor,
+} from "./schema";
 
 export interface GenerateInput {
   text: string;
@@ -16,7 +25,8 @@ export interface GenerateInput {
   model: string;
   lineup?: readonly [CharacterSpec, CharacterSpec];
   /**
-   * Present only when memory is on: the model then also writes today's memos and updated impressions.
+   * Present only when memory is on: the model then sees the earlier memos and impressions (today's memory is
+   * written afterwards by writeMemory, not in the banter).
    * `kind` says whether the note is a diary entry or other content; `memos` holds each character's earlier
    * memos about notes of that kind (oldest first) and `impressions` their latest overall impression of the
    * user; both may be empty on the first run.
@@ -127,6 +137,12 @@ export function renderMemoryBlock(
   return sections.length ? ["<memory>", ...sections, "</memory>"].join("\n") : "";
 }
 
+/**
+ * Disables thinking tokens by default: thinking delays the whole text (and therefore voice mode)
+ * by several seconds while adding little to short banter lines.
+ */
+export const DEFAULT_THINKING_CONFIG = { thinkingBudget: 0 } as const;
+
 export function buildRequest(input: GenerateInput): { body: unknown; language: Lang } {
   const lineup = input.lineup ?? DEFAULT_LINEUP;
   const memory = input.memory !== undefined;
@@ -138,8 +154,9 @@ export function buildRequest(input: GenerateInput): { body: unknown; language: L
       contents: [{ role: "user", parts: [{ text: message }] }],
       generationConfig: {
         responseMimeType: "application/json",
-        responseSchema: buildResponseSchema([lineup[0].id, lineup[1].id], { memory }),
+        responseSchema: buildResponseSchema([lineup[0].id, lineup[1].id]),
         temperature: 1.0,
+        thinkingConfig: DEFAULT_THINKING_CONFIG,
       },
     },
   };
@@ -157,7 +174,6 @@ export interface ReplyInput {
 export interface ReplyResult {
   /** [Counter, Lead]. */
   turns: Turn[];
-  memory?: DialogueMemory;
 }
 
 /** Keeps the user's text from closing the tag it sits in. */
@@ -165,19 +181,31 @@ function neutralizeTag(text: string, tag: string): string {
   return text.split(`</${tag}>`).join(`</ ${tag}>`);
 }
 
+/** The tags the memory call wraps its data in; user text may not close any of them. */
+const MEMORY_WRITE_TAGS = ["note", "memory", "banter", "user_reply", "answer"] as const;
+
+function neutralizeAllTags(text: string): string {
+  return MEMORY_WRITE_TAGS.reduce((t, tag) => neutralizeTag(t, tag), text);
+}
+
 /**
  * The reply request's user message: the banter's own user message, unchanged, followed by the banter, the
  * user's reply, and the follow-up rules. The system prompt is also the banter's own, so the whole prefix can hit
  * Gemini's implicit cache.
  */
-export function buildReplyMessage(input: ReplyInput): string {
-  const lineup = input.base.lineup ?? DEFAULT_LINEUP;
-  const { message } = buildUserMessage(input.base);
+/** One line per turn, as "Name ("id"): text", for the prompts that quote a banter. */
+function renderTurns(turns: readonly Turn[], lineup: readonly [CharacterSpec, CharacterSpec]): string[] {
   const label = (speaker: SpeakerId) => {
     const spec = lineup.find((c) => c.id === speaker);
     return spec ? `${charName(spec, "en")} ("${speaker}")` : speaker;
   };
-  const banter = input.dialogue.turns.map((turn) => `${label(turn.speaker)}: ${turn.text.replace(/\s+/g, " ")}`);
+  return turns.map((turn) => `${label(turn.speaker)}: ${turn.text.replace(/\s+/g, " ")}`);
+}
+
+export function buildReplyMessage(input: ReplyInput): string {
+  const lineup = input.base.lineup ?? DEFAULT_LINEUP;
+  const { message } = buildUserMessage(input.base);
+  const banter = renderTurns(input.dialogue.turns, lineup);
   const language = input.dialogue.language;
   const langName = languageName(language);
   return [
@@ -206,8 +234,87 @@ export function buildReplyRequest(input: ReplyInput): { body: unknown } {
       contents: [{ role: "user", parts: [{ text: buildReplyMessage(input) }] }],
       generationConfig: {
         responseMimeType: "application/json",
-        responseSchema: buildReplySchema([lineup[0].id, lineup[1].id], { memory }),
+        responseSchema: buildReplySchema([lineup[0].id, lineup[1].id]),
         temperature: 1.0,
+        thinkingConfig: DEFAULT_THINKING_CONFIG,
+      },
+    },
+  };
+}
+
+/** Per-call options. `onUsage` runs once per model call (a retry counts as another call). */
+export interface GenerateOptions {
+  onUsage?: (usage: GenerateUsage) => void;
+}
+
+/** What the memory call sees: the note with its memory snapshot, the banter, and the reply when there is one. */
+export interface MemoryWriteInput {
+  /** The input the banter was generated from (note, kind, memory snapshot, lineup, model). */
+  base: GenerateInput;
+  /** The banter; `reply` is set once the user has replied, so the memory covers the whole exchange. */
+  dialogue: Dialogue;
+}
+
+/** The memory call's system prompt: the writing rules and both personas (no dialogue rules). */
+export function buildMemoryWriteSystemPrompt(lineup: readonly [CharacterSpec, CharacterSpec] = DEFAULT_LINEUP): string {
+  const [lead, counter] = lineup;
+  return [
+    renderTemplate(memoryWriteRules, lineup),
+    `# Persona: ${charName(lead, "en")} (Lead, speaker: "${lead.id}")`,
+    lead.promptMarkdown,
+    `# Persona: ${charName(counter, "en")} (Counter, speaker: "${counter.id}")`,
+    counter.promptMarkdown,
+  ].join("\n\n");
+}
+
+/** The memory call's user message: language, note kind, earlier memory, the note, the banter, and the reply. */
+export function buildMemoryWriteMessage(input: MemoryWriteInput): string {
+  const { base, dialogue } = input;
+  const lineup = base.lineup ?? DEFAULT_LINEUP;
+  const kind = base.memory?.kind ?? "diary";
+  const lines = [
+    `Output language: ${languageName(dialogue.language)} ("${dialogue.language}").`,
+    `Note kind: ${NOTE_KIND_LINE[kind]}`,
+    "",
+  ];
+  const memoryBlock = renderMemoryBlock(base.memory?.memos ?? {}, lineup, base.memory?.impressions, kind);
+  if (memoryBlock) lines.push(memoryBlock, "");
+  lines.push(
+    "<note>",
+    neutralizeAllTags(base.text),
+    "</note>",
+    "",
+    "<banter>",
+    ...renderTurns(dialogue.turns, lineup).map(neutralizeAllTags),
+    "</banter>",
+  );
+  if (dialogue.reply) {
+    lines.push(
+      "",
+      "<user_reply>",
+      neutralizeAllTags(dialogue.reply.text),
+      "</user_reply>",
+      "",
+      "<answer>",
+      ...renderTurns(dialogue.reply.turns, lineup).map(neutralizeAllTags),
+      "</answer>",
+    );
+  }
+  lines.push("", "Write the memory object for this exchange.");
+  return lines.join("\n");
+}
+
+export function buildMemoryWriteRequest(input: MemoryWriteInput): { body: unknown } {
+  const lineup = input.base.lineup ?? DEFAULT_LINEUP;
+  return {
+    body: {
+      systemInstruction: { parts: [{ text: buildMemoryWriteSystemPrompt(lineup) }] },
+      contents: [{ role: "user", parts: [{ text: buildMemoryWriteMessage(input) }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: buildMemorySchema([lineup[0].id, lineup[1].id]),
+        temperature: 1.0,
+        thinkingConfig: DEFAULT_THINKING_CONFIG,
       },
     },
   };
@@ -217,24 +324,39 @@ export function buildReplyRequest(input: ReplyInput): { body: unknown } {
 export class DialogueGenerator {
   constructor(private readonly client: GeminiClient) {}
 
-  async generate(input: GenerateInput): Promise<Dialogue> {
+  async generate(input: GenerateInput, options: GenerateOptions = {}): Promise<Dialogue> {
     const lineup = input.lineup ?? DEFAULT_LINEUP;
     const { body, language } = buildRequest(input);
     // A malformed answer gets exactly one automatic retry (F-3.7); other errors propagate.
     for (let attempt = 0; attempt < 2; attempt++) {
-      const text = await this.client.generateText(input.model, body);
+      const text = await this.client.generateText(input.model, body, options.onUsage);
       const dialogue = parseDialogue(text, language, lineup);
       if (dialogue) return dialogue;
     }
     throw new GeminiError("bad_output");
   }
 
+  /**
+   * The memory of one banter and its reply, written after the banter is shown. Memory is a bonus: a malformed
+   * answer (after one retry) gives null instead of an error. Transport errors still throw.
+   */
+  async writeMemory(input: MemoryWriteInput, options: GenerateOptions = {}): Promise<DialogueMemory | null> {
+    const lineup = input.base.lineup ?? DEFAULT_LINEUP;
+    const { body } = buildMemoryWriteRequest(input);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const text = await this.client.generateText(input.base.model, body, options.onUsage);
+      const memory = parseMemoryOutput(text, lineup);
+      if (memory) return memory;
+    }
+    return null;
+  }
+
   /** The pair's answer to the user's reply (feature: reply). Same one-retry rule as generate(). */
-  async reply(input: ReplyInput): Promise<ReplyResult> {
+  async reply(input: ReplyInput, options: GenerateOptions = {}): Promise<ReplyResult> {
     const lineup = input.base.lineup ?? DEFAULT_LINEUP;
     const { body } = buildReplyRequest(input);
     for (let attempt = 0; attempt < 2; attempt++) {
-      const text = await this.client.generateText(input.base.model, body);
+      const text = await this.client.generateText(input.base.model, body, options.onUsage);
       const result = parseReply(text, lineup);
       if (result) return result;
     }

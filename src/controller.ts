@@ -1,18 +1,19 @@
 import { AudioPlayer } from "./audio/player";
-import { TurnTimeline } from "./audio/timeline";
-import { concatPcmToWav, extractPcm } from "./audio/wav";
+import { pcmToWav } from "./audio/wav";
 import { resolveLineup } from "./characters";
 import { spokenTurns, toMarkdown } from "./format";
+import type { GenerateUsage } from "./gemini/client";
 import { toGeminiError } from "./gemini/errors";
 import type { DialogueGenerator, GenerateInput, ReplyResult } from "./gemini/generator";
 import { MAX_TURNS, MIN_TURNS, REPLY_TURNS } from "./gemini/schema";
-import { TTS_CHUNK_GAP_MS, type TtsService } from "./gemini/tts";
+import type { TtsService } from "./gemini/tts";
 import { runtimeLanguage, stringsFor } from "./i18n";
 import { normalizeReply, prepareInput } from "./input";
 import type { LoadedMemory, MemoryStore, MemoryUse } from "./memory-store";
 import type { DialogueUi, Environment, LaunchSource, NoteRef, Notifier, SecretStore, SettingsStore } from "./ports";
 import type { Strings } from "./i18n";
-import type { CharacterSpec, Dialogue, Lang } from "./types";
+import { TimingTrace, type TimingLog } from "./timing";
+import type { CharacterSpec, Dialogue, Lang, Turn } from "./types";
 import type { DialogueView } from "./ui/types";
 import type { NoteWriter } from "./writer";
 
@@ -46,8 +47,8 @@ interface DialogueSession {
   /** The block written by save(), and when: replaced by the version with the reply (R-9). */
   savedBlock?: string;
   savedAt?: Date;
-  /** WAV for the current dialogue (F-6.7). Cleared on regenerate. */
-  audio?: { key: string; wav: Uint8Array };
+  /** Per-turn WAV clips for the current dialogue (F-6.7). Cleared on regenerate. */
+  audio?: { key: string; clips: Uint8Array[] };
 }
 
 /** What the controller works with (doc/feature/platform-ports/dd.md §5). The plugin builds it in main.ts. */
@@ -63,6 +64,15 @@ export interface ControllerDeps {
   env: Environment;
   /** Replaced in tests. Defaults to new AudioPlayer(). */
   createPlayer?: () => AudioPlayer;
+  /** Where the wait-time marks go (a rotated file in the plugin). Nothing is recorded when absent. */
+  timing?: TimingLog;
+}
+
+/** One `llm_usage` line per model call: token counts only, so input and output cost can be told apart. */
+function recordUsage(trace: TimingTrace, label = "llm_usage"): (usage: GenerateUsage) => void {
+  let attempt = 0;
+  return (u) =>
+    trace.mark(label, `attempt=${++attempt} in=${u.promptTokens} out=${u.outputTokens} thoughts=${u.thoughtsTokens}`);
 }
 
 /** Plugin-wide cache of the latest clips, keyed by dialogue + voice settings (design doc §5.9). */
@@ -78,10 +88,16 @@ export class DialogueController {
   private nextId = 1;
   private player: AudioPlayer | null = null;
   private speakToken = 0;
-  private readonly audioCache = new Map<string, Uint8Array>();
+  private readonly audioCache = new Map<string, Uint8Array[]>();
   private memoryWrites: Promise<void> = Promise.resolve();
+  private nextTrace = 1;
 
   constructor(private readonly deps: ControllerDeps) {}
+
+  /** A new timed run. Started after the billing confirm, so the wait for the user's click is not counted. */
+  private trace(name: string): TimingTrace {
+    return new TimingTrace(this.deps.timing, name, this.nextTrace++);
+  }
 
   private get settings() {
     return this.deps.settings.get();
@@ -174,6 +190,7 @@ export class DialogueController {
     if (voice && !options.voiceApproved) voice = await this.approveVoice(`${MIN_TURNS}–${MAX_TURNS}`);
     if (this.session !== session) return;
 
+    const trace = this.trace(voice ? "generate:voice" : "generate:text");
     const id = (session.id = this.nextId++);
     this.stopAudio();
     session.dialogue = undefined;
@@ -196,6 +213,7 @@ export class DialogueController {
         memory = { memos: {}, impressions: {}, count: 0 };
       }
       if (this.session?.id !== id) return;
+      trace.mark("memory_loaded", `memos=${memory.count}`);
     }
     const input: GenerateInput = {
       text: session.input,
@@ -209,37 +227,47 @@ export class DialogueController {
           : undefined,
     };
     let dialogue: Dialogue;
+    trace.mark(
+      "llm_start",
+      `model=${s.textModel} memory=${input.memory ? "on" : "off"} noteChars=${session.input.length}`,
+    );
     try {
-      dialogue = await this.deps.generator.generate(input);
+      dialogue = await this.deps.generator.generate(input, { onUsage: recordUsage(trace) });
     } catch (e) {
       if (this.session?.id !== id) return;
+      trace.mark("llm_failed", `kind=${toGeminiError(e).kind}`);
       modal.showError(toGeminiError(e));
       return;
     }
     if (this.session?.id !== id) return;
+    trace.mark("llm_done", `turns=${dialogue.turns.length}`);
     session.dialogue = dialogue;
     session.lastInput = input;
-    this.recordMemory(session, dialogue);
+    this.writeMemoryLater(session, input, dialogue, trace);
     const shown = { truncated: session.truncated, memoryCount: memory?.count ?? 0 };
 
     if (!voice) {
       modal.showDialogue(dialogue, { ...shown, reveal: "timer" });
+      trace.mark("shown");
       if (s.tts.enabled && s.tts.autoplay) void this.speak();
       return;
     }
 
-    // Voice mode: stay on the loading screen until the audio is ready.
+    // Voice mode: stay on the loading screen until the first turn's audio is ready.
     modal.setLoadingStep("voice");
     const token = ++this.speakToken;
-    const wav = await this.fetchAudio(session, dialogue);
+    const clipPromises = await this.startDialogueAudio(session, dialogue, trace);
     if (this.session?.id !== id || this.speakToken !== token) return;
-    if (!wav) {
+    const firstWav = await this.awaitFirstClip(clipPromises[0]);
+    if (this.session?.id !== id || this.speakToken !== token) return;
+    if (!firstWav) {
       // TTS failed (a notice was shown): fall back to the text banter.
+      trace.mark("tts_failed");
       modal.showDialogue(dialogue, { ...shown, reveal: "timer" });
       return;
     }
     modal.showDialogue(dialogue, { ...shown, reveal: "audio" });
-    await this.play(session, dialogue, wav, token);
+    await this.playSequence(session, dialogue, firstWav, clipPromises.slice(1), token, 0, trace);
   }
 
   /** ④: appends the banter to the note it was generated from. */
@@ -283,27 +311,31 @@ export class DialogueController {
     if (this.session !== session || session.dialogue !== before) return;
 
     const id = session.id;
+    const trace = this.trace(voice ? "reply:voice" : "reply:text");
     this.stopAudio();
     modal.showReplyLoading(text);
     let result: ReplyResult;
+    const base = session.lastInput;
+    trace.mark("llm_start", `model=${base.model}`);
     try {
-      result = await this.deps.generator.reply({ base: session.lastInput, dialogue: before, replyText: text });
+      result = await this.deps.generator.reply(
+        { base, dialogue: before, replyText: text },
+        { onUsage: recordUsage(trace) },
+      );
     } catch (e) {
       if (this.session?.id !== id) return;
       session.replying = false;
+      trace.mark("llm_failed", `kind=${toGeminiError(e).kind}`);
       modal.showReplyError(toGeminiError(e), text);
       return;
     }
     if (this.session?.id !== id) return;
+    trace.mark("llm_done");
 
-    const dialogue: Dialogue = {
-      ...before,
-      reply: { text, turns: result.turns },
-      memory: result.memory ?? before.memory,
-    };
+    const dialogue: Dialogue = { ...before, reply: { text, turns: result.turns } };
     session.dialogue = dialogue;
     session.replying = false;
-    if (result.memory) this.recordMemory(session, dialogue);
+    this.writeMemoryLater(session, base, dialogue, trace);
     if (session.savedBlock) void this.resave(session, dialogue);
 
     if (!voice) {
@@ -312,16 +344,18 @@ export class DialogueController {
       return;
     }
 
-    // Read-aloud launch: keep "thinking" until the answer's voice is ready, then reveal it with the audio.
+    // Read-aloud launch: keep "thinking" until the first answer turn's voice is ready, then reveal with audio.
     const token = ++this.speakToken;
-    const wav = await this.fetchReplyAudio(session, before, dialogue);
+    const clipPromises = this.startReplyAudio(session, before, dialogue, trace);
+    const firstWav = await this.awaitFirstClip(clipPromises[0]);
     if (this.session?.id !== id || session.dialogue !== dialogue || this.speakToken !== token) return;
-    if (!wav) {
+    if (!firstWav) {
+      trace.mark("tts_failed");
       modal.showReply(dialogue, { reveal: "timer" });
       return;
     }
     modal.showReply(dialogue, { reveal: "audio" });
-    await this.play(session, dialogue, wav, token, dialogue.turns.length);
+    await this.playSequence(session, dialogue, firstWav, clipPromises.slice(1), token, dialogue.turns.length, trace);
   }
 
   /** ⑤: reads the current banter aloud (the 🔊 button), from the cache when possible. */
@@ -336,19 +370,25 @@ export class DialogueController {
     // the confirm dialog's OK click unlocks instead.
     if (!this.settings.tts.confirmEveryTime) player.unlock();
 
-    const key = await audioKey(dialogue, this.settings.tts);
-    const cached = session.audio?.key === key ? session.audio.wav : this.audioCache.get(key);
+    const cached = await this.getCachedClips(session, dialogue);
     if (!cached && !(await this.approveVoice(String(spokenTurns(dialogue).length)))) return;
     if (this.session !== session || this.speakToken !== token) return;
 
+    const trace = this.trace("speak");
+    trace.mark("source", cached ? "cache" : "tts");
     if (!cached) this.modal.setAudioState("loading");
-    const wav = cached ?? (await this.fetchAudio(session, dialogue));
+    const clipPromises = cached
+      ? cached.map((wav) => Promise.resolve(wav))
+      : await this.startDialogueAudio(session, dialogue, trace);
     if (this.session !== session || this.speakToken !== token) return;
-    if (!wav) {
+    const firstWav = await this.awaitFirstClip(clipPromises[0]);
+    if (this.session !== session || this.speakToken !== token) return;
+    if (!firstWav) {
+      trace.mark("tts_failed");
       this.modal.setAudioState("idle");
       return;
     }
-    await this.play(session, dialogue, wav, token);
+    await this.playSequence(session, dialogue, firstWav, clipPromises.slice(1), token, 0, trace);
   }
 
   stopAudio(): void {
@@ -394,70 +434,171 @@ export class DialogueController {
     return approved;
   }
 
-  /** Returns WAV for the dialogue (cache first), or null after showing a notice. */
-  private async fetchAudio(session: DialogueSession, dialogue: Dialogue): Promise<Uint8Array | null> {
-    const tts = this.settings.tts;
-    const key = await audioKey(dialogue, tts);
-    let wav = session.audio?.key === key ? session.audio.wav : this.audioCache.get(key);
-    if (!wav) {
-      try {
-        wav = await this.deps.tts.synthesize(spokenTurns(dialogue), tts, session.lineup);
-      } catch (e) {
-        this.deps.notifier.notify(this.rt[`err_${toGeminiError(e).kind}`]);
-        return null;
-      }
-      this.remember(key, wav);
+  private async getCachedClips(session: DialogueSession, dialogue: Dialogue): Promise<Uint8Array[] | undefined> {
+    const key = await audioKey(dialogue, this.settings.tts);
+    const cached = session.audio?.key === key ? session.audio.clips : this.audioCache.get(key);
+    if (cached && cached.length > 0) {
+      session.audio = { key, clips: cached };
+      return cached;
     }
-    session.audio = { key, wav };
-    return wav;
+    return undefined;
+  }
+
+  /** Fires one TTS request per turn in parallel and wraps each result as WAV bytes. */
+  private startTurnWavs(
+    turns: Turn[],
+    lineup: readonly [CharacterSpec, CharacterSpec],
+    trace?: TimingTrace,
+  ): Promise<Uint8Array>[] {
+    trace?.mark("tts_start", `turns=${turns.length} model=${this.settings.tts.model}`);
+    const promises = this.deps.tts.synthesizeTurns(turns, this.settings.tts, lineup).map((p, i) =>
+      p.then(
+        (clip) => {
+          trace?.mark("tts_turn_ready", `turn=${i} pcmBytes=${clip.pcm.length}`);
+          return pcmToWav(clip.pcm, clip.sampleRate, clip.channels);
+        },
+        (e: unknown) => {
+          trace?.mark("tts_turn_failed", `turn=${i} kind=${toGeminiError(e).kind}`);
+          throw e;
+        },
+      ),
+    );
+    // Prevent unhandled rejections if playback stops or an earlier turn fails before later promises are awaited.
+    for (const p of promises) void p.catch(() => undefined);
+    return promises;
+  }
+
+  /** Returns per-turn WAV promises for the dialogue (cache first), caching the full set once all turns arrive. */
+  private async startDialogueAudio(
+    session: DialogueSession,
+    dialogue: Dialogue,
+    trace?: TimingTrace,
+  ): Promise<Promise<Uint8Array>[]> {
+    const cached = await this.getCachedClips(session, dialogue);
+    if (cached) {
+      trace?.mark("tts_cache_hit");
+      return cached.map((wav) => Promise.resolve(wav));
+    }
+    const key = await audioKey(dialogue, this.settings.tts);
+    const promises = this.startTurnWavs(spokenTurns(dialogue), session.lineup, trace);
+    void Promise.all(promises)
+      .then((clips) => {
+        this.remember(key, clips);
+        if (this.session === session && session.dialogue === dialogue) {
+          session.audio = { key, clips };
+        }
+      })
+      .catch(() => undefined);
+    return promises;
+  }
+
+  private async awaitFirstClip(first: Promise<Uint8Array> | undefined): Promise<Uint8Array | null> {
+    if (!first) return null;
+    try {
+      return await first;
+    } catch (e) {
+      this.deps.notifier.notify(this.rt[`err_${toGeminiError(e).kind}`]);
+      return null;
+    }
   }
 
   /**
-   * Plays `wav`, which voices the spoken turns from `offset` on (0 = the whole banter; after a reply, the
-   * banter's length = just the answer), driving the modal by spoken-turn index.
+   * Plays `firstWav` immediately and queues `restPromises` in order as each turn finishes,
+   * driving the modal by spoken-turn index (`offset + i`).
    */
-  private async play(
+  private async playSequence(
     session: DialogueSession,
     dialogue: Dialogue,
-    wav: Uint8Array,
+    firstWav: Uint8Array,
+    restPromises: Promise<Uint8Array>[],
     token: number,
     offset = 0,
+    trace?: TimingTrace,
   ): Promise<void> {
     const modal = this.modal;
     if (!modal) return;
     const current = () => this.session === session && session.dialogue === dialogue && this.speakToken === token;
-    const timeline = new TurnTimeline(spokenTurns(dialogue).slice(offset));
     const speedMap = this.settings.tts.speed;
     const speed = speedMap[dialogue.language] ?? speedMap.en ?? 1.0;
-    try {
-      await this.ensurePlayer().play(wav, speed, {
-        onFrame: (level, currentTime, duration) => {
-          if (current()) modal.setActiveTurn(offset + timeline.indexAt(currentTime, duration), level);
-        },
-        onEnded: () => {
-          if (current()) modal.setAudioState("ended");
-        },
-      });
-      if (current()) modal.setAudioState("playing");
-    } catch {
-      // Playback refused (e.g. no user gesture on iOS): show the text instead.
-      if (current()) modal.setAudioState("idle");
+
+    const playOne = async (wav: Uint8Array, turnIndex: number, onDone: () => void): Promise<boolean> => {
+      try {
+        await this.ensurePlayer().play(wav, speed, {
+          onFrame: (level) => {
+            if (current()) modal.setActiveTurn(offset + turnIndex, level);
+          },
+          onEnded: () => {
+            if (current()) onDone();
+          },
+        });
+        return true;
+      } catch {
+        // Playback refused (e.g. no user gesture on iOS): show the text instead.
+        if (current()) modal.setAudioState("idle");
+        return false;
+      }
+    };
+
+    const advance = async (nextIndex: number): Promise<void> => {
+      if (!current()) return;
+      if (nextIndex > restPromises.length) {
+        trace?.mark("play_ended");
+        modal.setAudioState("ended");
+        return;
+      }
+      modal.setActiveTurn(offset + nextIndex - 1, 0);
+      let nextWav: Uint8Array;
+      const waitStart = performance.now();
+      try {
+        nextWav = await restPromises[nextIndex - 1];
+      } catch (e) {
+        if (!current()) return;
+        this.deps.notifier.notify(this.rt[`err_${toGeminiError(e).kind}`]);
+        modal.setAudioState("idle");
+        return;
+      }
+      if (!current()) return;
+      // A gap between turns shows up here: how long playback waited for the next turn's audio.
+      trace?.mark("play_turn", `turn=${nextIndex} waitedMs=${Math.round(performance.now() - waitStart)}`);
+      await playOne(nextWav, nextIndex, () => void advance(nextIndex + 1));
+    };
+
+    const started = await playOne(firstWav, 0, () => void advance(1));
+    if (started && current()) {
+      trace?.mark("play_started", "FIRST SOUND");
+      modal.setAudioState("playing");
     }
   }
 
   /**
-   * Records the banter in memory as soon as it is shown (no save needed). Writes run one after another,
-   * so a quick "Again" replaces the earlier record instead of racing it.
+   * Writes the memory of a banter (and of its reply, once there is one) with a call of its own, so it never
+   * delays the audio. Runs after the banter is shown; no save needed. Writes run one after another, so a quick
+   * "Again" or a reply replaces the earlier record instead of racing it.
    */
-  private recordMemory(session: DialogueSession, dialogue: Dialogue): void {
+  private writeMemoryLater(session: DialogueSession, base: GenerateInput, dialogue: Dialogue, trace: TimingTrace): void {
     const use = session.memory;
-    const memory = dialogue.memory;
-    if (!use || !memory) return;
+    if (!use) return;
     const now = new Date();
     const lang = this.lang;
+    const { sourceFile, lineup } = session;
+    const generator = this.deps.generator;
     this.memoryWrites = this.memoryWrites
-      .then(() => this.deps.memory.record(use, session.sourceFile, session.lineup, memory, now, lang))
-      .catch((e) => {
+      .then(async () => {
+        trace.mark("memo_start");
+        const memory = await generator
+          .writeMemory({ base, dialogue }, { onUsage: recordUsage(trace, "memo_usage") })
+          .catch((e: unknown) => {
+            console.warn("[angel-and-devil] could not write memory", e);
+            return null;
+          });
+        if (!memory) {
+          trace.mark("memo_failed");
+          return;
+        }
+        trace.mark("memo_done");
+        await this.deps.memory.record(use, sourceFile, lineup, memory, now, lang);
+      })
+      .catch((e: unknown) => {
         console.warn("[angel-and-devil] could not write memory", e);
         this.deps.notifier.notify(this.rt.memoryWriteFailed);
       });
@@ -474,45 +615,46 @@ export class DialogueController {
     if (!(await this.approveVoice(String(REPLY_TURNS)))) return;
     const current = () => this.session === session && session.dialogue === dialogue && this.speakToken === token;
     if (!current()) return;
+    const trace = this.trace("speakReply");
     modal.setAudioState("loading");
-    const wav = await this.fetchReplyAudio(session, before, dialogue);
+    const clipPromises = this.startReplyAudio(session, before, dialogue, trace);
+    const firstWav = await this.awaitFirstClip(clipPromises[0]);
     if (!current()) return;
-    if (!wav) {
+    if (!firstWav) {
+      trace.mark("tts_failed");
       modal.setAudioState("idle");
       return;
     }
-    await this.play(session, dialogue, wav, token, dialogue.turns.length);
+    await this.playSequence(session, dialogue, firstWav, clipPromises.slice(1), token, dialogue.turns.length, trace);
   }
 
   /**
-   * Synthesizes only the answer to the reply (two turns, one TTS chunk) and returns it, or null after a notice.
-   * When the banter's audio is at hand, the answer is stitched onto it and cached as the whole exchange's audio,
+   * Synthesizes only the answer to the reply (two turns in parallel).
+   * When the banter's audio is cached, appends the answer clips and caches the combined exchange,
    * so 🔊 replays everything without another call (R-11).
    */
-  private async fetchReplyAudio(
+  private startReplyAudio(
     session: DialogueSession,
     before: Dialogue,
     dialogue: Dialogue,
-  ): Promise<Uint8Array | null> {
+    trace?: TimingTrace,
+  ): Promise<Uint8Array>[] {
     const reply = dialogue.reply;
-    if (!reply) return null;
+    if (!reply) return [];
     const tts = this.settings.tts;
-    let clip: Uint8Array;
-    try {
-      clip = await this.deps.tts.synthesize(reply.turns, tts, session.lineup);
-    } catch (e) {
-      this.deps.notifier.notify(this.rt[`err_${toGeminiError(e).kind}`]);
-      return null;
-    }
-    const beforeKey = await audioKey(before, tts);
-    const banterWav = session.audio?.key === beforeKey ? session.audio.wav : this.audioCache.get(beforeKey);
-    if (banterWav) {
-      const whole = concatPcmToWav([extractPcm(banterWav, "audio/wav"), extractPcm(clip, "audio/wav")], TTS_CHUNK_GAP_MS);
-      const key = await audioKey(dialogue, tts);
-      this.remember(key, whole);
-      if (this.session === session && session.dialogue === dialogue) session.audio = { key, wav: whole };
-    }
-    return clip;
+    const promises = this.startTurnWavs(reply.turns, session.lineup, trace);
+    void Promise.all(promises)
+      .then(async (replyClips) => {
+        const beforeKey = await audioKey(before, tts);
+        const banterClips = session.audio?.key === beforeKey ? session.audio.clips : this.audioCache.get(beforeKey);
+        if (!banterClips) return;
+        const whole = [...banterClips, ...replyClips];
+        const key = await audioKey(dialogue, tts);
+        this.remember(key, whole);
+        if (this.session === session && session.dialogue === dialogue) session.audio = { key, clips: whole };
+      })
+      .catch(() => undefined);
+    return promises;
   }
 
   /** Swaps the saved block for the version with the reply, keeping its heading time (R-9). */
@@ -529,9 +671,9 @@ export class DialogueController {
     this.deps.notifier.notify(result === "appended" ? this.rt.replyResaveAppended : this.rt.replySavedNotice);
   }
 
-  private remember(key: string, wav: Uint8Array): void {
+  private remember(key: string, clips: Uint8Array[]): void {
     this.audioCache.delete(key);
-    this.audioCache.set(key, wav);
+    this.audioCache.set(key, clips);
     while (this.audioCache.size > AUDIO_CACHE_SIZE) {
       const oldest = this.audioCache.keys().next().value;
       if (oldest === undefined) break;

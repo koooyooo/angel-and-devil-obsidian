@@ -7,6 +7,7 @@ import {
   TTS_CHUNK_GAP_MS,
   TtsService,
   VOICE_CONSISTENCY_DIRECTIVE,
+  buildSingleTurnTtsRequest,
   buildTtsRequest,
   chunkTurns,
   extractAudio,
@@ -113,6 +114,64 @@ describe("TtsService", () => {
     const generateContent = vi.fn().mockRejectedValue(new GeminiError("quota", 429));
     await expect(new TtsService({ generateContent } as unknown as GeminiClient).synthesize(turns, cfg)).rejects.toMatchObject({ kind: "quota" });
     expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("buildSingleTurnTtsRequest", () => {
+  it("builds a single-speaker request with speechMetadata style and consistency directive", () => {
+    const req = buildSingleTurnTtsRequest(turns[0], cfg, "metadata") as any;
+    expect(req.contents[0].parts).toEqual([
+      {
+        text: "Great job!",
+        speechMetadata: { style: `${cfg.styles.angel}; ${VOICE_CONSISTENCY_DIRECTIVE}` },
+      },
+    ]);
+    expect(req.generationConfig.responseModalities).toEqual(["AUDIO"]);
+    expect(req.generationConfig.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } },
+    });
+  });
+
+  it("builds a plain fallback request without speechMetadata", () => {
+    const req = buildSingleTurnTtsRequest(turns[1], cfg, "plain") as any;
+    expect(req.contents[0].parts).toEqual([{ text: "Lazy\nas usual." }]);
+    expect(req.generationConfig.speechConfig).toEqual({
+      voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } },
+    });
+  });
+});
+
+describe("TtsService.synthesizeTurns", () => {
+  it("fires one request per turn in parallel without waiting for turn 0", async () => {
+    let resolveFirst!: (v: unknown) => void;
+    const firstPromise = new Promise((r) => {
+      resolveFirst = r;
+    });
+    const ok = audioResponse("audio/L16;rate=24000", new Uint8Array([1, 2, 3, 4]));
+    const generateContent = vi.fn().mockReturnValueOnce(firstPromise).mockResolvedValue(ok);
+    const tts = new TtsService({ generateContent } as unknown as GeminiClient);
+
+    const promises = tts.synthesizeTurns(turns, cfg);
+    expect(promises).toHaveLength(3);
+    // All 3 requests are dispatched immediately even though turn 0 has not resolved yet.
+    expect(generateContent).toHaveBeenCalledTimes(3);
+    resolveFirst(ok);
+    const clips = await Promise.all(promises);
+    expect(clips.map((c) => c.pcm.length)).toEqual([4, 4, 4]);
+  });
+
+  it("falls back to plain shape on 400 and remembers it", async () => {
+    const ok = audioResponse("audio/L16;rate=24000", new Uint8Array([1, 2]));
+    const generateContent = vi
+      .fn()
+      .mockRejectedValueOnce(new GeminiError("unknown", 400))
+      .mockResolvedValue(ok);
+    const tts = new TtsService({ generateContent } as unknown as GeminiClient);
+
+    await tts.synthesizeTurn(turns[0], cfg);
+    await tts.synthesizeTurn(turns[1], cfg);
+    const hasMetadata = generateContent.mock.calls.map((c) => "speechMetadata" in (c[1] as any).contents[0].parts[0]);
+    expect(hasMetadata).toEqual([true, false, false]);
   });
 });
 

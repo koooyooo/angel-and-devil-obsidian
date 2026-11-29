@@ -23,6 +23,16 @@ describe("GeminiClient", () => {
     expect(JSON.parse(req.body ?? "")).toEqual({ contents: [] });
   });
 
+  it("reports token counts before reading the text, even when the text is unusable", async () => {
+    const usage = { candidates: [{ content: { parts: [] } }], usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 310, thoughtsTokenCount: 0 } };
+    const seen: unknown[] = [];
+    const http = FakeHttpClient.json(200, usage);
+    await expect(
+      new GeminiClient(http, () => KEY).generateText("gemini-x", {}, (u) => seen.push(u)),
+    ).rejects.toMatchObject({ kind: "bad_output" });
+    expect(seen).toEqual([{ promptTokens: 900, outputTokens: 310, thoughtsTokens: 0 }]);
+  });
+
   it("sends no body for listModels", async () => {
     const http = FakeHttpClient.json(200, { models: [] });
     await new GeminiClient(http, () => KEY).listModels();

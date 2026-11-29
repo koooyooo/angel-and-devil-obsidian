@@ -7,13 +7,22 @@ import { runtimeLanguage, stringsFor } from "./i18n";
 import { MemoryStore } from "./memory-store";
 import { obsidianEnvironment, t } from "./platform/obsidian/environment";
 import { obsidianHttpClient } from "./platform/obsidian/http";
+import { ObsidianLogFileStore } from "./platform/obsidian/logfile";
 import { ObsidianDailyNoteRules, ObsidianNoteStore } from "./platform/obsidian/notes";
 import { ObsidianSecretStore } from "./platform/obsidian/secrets";
 import { ObsidianDialogueUi, obsidianNotifier } from "./platform/obsidian/ui";
 import type { Environment, HttpClient, SettingsStore } from "./ports";
 import { AadSettingTab } from "./settings";
 import { type AadSettings, mergeSettings } from "./settings-model";
+import { RotatingLog } from "./timing";
 import { NoteWriter } from "./writer";
+
+/**
+ * Wait-time log for the read-aloud latency work (branch perf/obsidian-voice-latency). Lines hold labels and
+ * milliseconds only. Set to false (or remove) once the numbers are in.
+ */
+const TIMING_LOG_ENABLED = true;
+const TIMING_LOG_FILE = "timing.log";
 
 const ICON = "angel-and-devil";
 const ICON_VOICE = "angel-and-devil-voice";
@@ -54,7 +63,13 @@ export default class AngelDevilPlugin extends Plugin {
     await this.keys.migrate();
     const client = new GeminiClient(this.http, () => this.keys.get());
     const notes = new ObsidianNoteStore(this.app);
+    // The plugin's own folder (<vault>/.obsidian/plugins/<id>/timing.log), rotated by size to timing.log.1.
+    const timing =
+      TIMING_LOG_ENABLED && this.manifest.dir
+        ? new RotatingLog(new ObsidianLogFileStore(this.app), `${this.manifest.dir}/${TIMING_LOG_FILE}`)
+        : undefined;
     this.controller = new DialogueController({
+      timing,
       settings: this.settingsStore,
       secrets: this.keys,
       generator: new DialogueGenerator(client),

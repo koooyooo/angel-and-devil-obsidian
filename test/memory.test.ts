@@ -1,7 +1,13 @@
 import moment from "moment";
 import { describe, expect, it } from "vitest";
-import { buildRequest, buildSystemPrompt, buildUserMessage, renderMemoryBlock } from "../src/gemini/generator";
-import { buildResponseSchema, parseDialogue } from "../src/gemini/schema";
+import {
+  buildMemoryWriteSystemPrompt,
+  buildRequest,
+  buildSystemPrompt,
+  buildUserMessage,
+  renderMemoryBlock,
+} from "../src/gemini/generator";
+import { buildMemorySchema, buildResponseSchema, parseDialogue, parseMemoryOutput } from "../src/gemini/schema";
 import { DEFAULT_LINEUP } from "../src/characters";
 import {
   DEFAULT_MEMORY_FOLDER,
@@ -152,20 +158,13 @@ describe("memory in the request", () => {
     expect(body.generationConfig.responseSchema.required).toEqual(["language", "turns"]);
   });
 
-  it("asks for memos and sends earlier ones when memory is on", () => {
+  it("keeps memory out of the banter, and asks the memory call for the memos", () => {
     const memos = { angel: [{ when: "2026-11-11 21:00 2026-11-11", text: "Started running." }], devil: [] };
     const input = { text: "今日は早起きした", language: "auto" as const, rounds: 2 as const, model: "m", memory: { memos } };
-    const { body } = buildRequest(input) as {
-      body: { generationConfig: { responseSchema: { required: string[]; properties: { memory: { required: string[] } } } } };
-    };
-    expect(body.generationConfig.responseSchema.required).toContain("memory");
-    expect(body.generationConfig.responseSchema.properties.memory.required).toEqual([
-      "summary",
-      "angel",
-      "devil",
-      "impressions",
-    ]);
-    expect(buildSystemPrompt(DEFAULT_LINEUP, { memory: true })).toContain("`\"devil\"`: Devil's memo about today");
+    const { body } = buildRequest(input) as { body: { generationConfig: { responseSchema: { required: string[] } } } };
+    expect(body.generationConfig.responseSchema.required).not.toContain("memory");
+    expect(buildMemorySchema(["angel", "devil"]).required).toEqual(["summary", "angel", "devil", "impressions"]);
+    expect(buildMemoryWriteSystemPrompt(DEFAULT_LINEUP)).toContain("`\"devil\"`: Devil's memo about today");
 
     const { message } = buildUserMessage(input);
     expect(message).toContain(
@@ -195,7 +194,7 @@ describe("memory in the request", () => {
   });
 
   it("asks for an impression in two aspects, revising mainly the one today's note speaks to", () => {
-    const prompt = buildSystemPrompt(DEFAULT_LINEUP, { memory: true });
+    const prompt = buildMemoryWriteSystemPrompt(DEFAULT_LINEUP);
     expect(prompt).toContain("`[生活]` / `[思考]`");
     expect(prompt).toContain("`[Life]` / `[Mind]`");
     expect(prompt).toContain("**no colon after the tag**");
@@ -225,16 +224,16 @@ describe("memory in the request", () => {
   it("tells the model not to repeat points or nitpick the note's format", () => {
     const prompt = buildSystemPrompt(DEFAULT_LINEUP, { memory: true });
     expect(prompt).toContain("already made");
-    expect(prompt).toContain("`impressions`");
+    expect(buildMemoryWriteSystemPrompt(DEFAULT_LINEUP)).toContain("`impressions`");
     expect(prompt).not.toContain("{{");
   });
 
-  it("asks for an inner voice in parentheses that rarely slips out", () => {
-    const prompt = buildSystemPrompt(DEFAULT_LINEUP, { memory: true });
-    expect(prompt).toContain("**Inner voice**");
-    expect(prompt).toContain("wrapped entirely in parentheses: `（…）` in Japanese, `(…)` in English");
-    expect(prompt).toContain("Devil's grudging respect");
-    expect(prompt).toContain("At most one slip in the whole banter");
+  it("asks for an inner voice in parentheses, and in the banter a rare slip", () => {
+    const write = buildMemoryWriteSystemPrompt(DEFAULT_LINEUP);
+    expect(write).toContain("**Inner voice**");
+    expect(write).toContain("wrapped entirely in parentheses: `（…）` in Japanese, `(…)` in English");
+    expect(write).toContain("Devil's grudging respect");
+    expect(buildSystemPrompt(DEFAULT_LINEUP, { memory: true })).toContain("At most one slip in the whole banter");
   });
 
   it("omits the memory block on the first run", () => {
@@ -244,30 +243,35 @@ describe("memory in the request", () => {
   });
 });
 
-describe("parseDialogue with memory", () => {
+describe("memory in the answers", () => {
   const turns = ["angel", "devil", "angel", "devil", "angel"].map((speaker) => ({ speaker, text: "line" }));
 
   it("reads the summary and memos as single lines", () => {
-    const raw = JSON.stringify({ language: "en", turns, memory: { summary: " Early\nstart ", angel: "Woke at 5.", devil: "" } });
-    expect(parseDialogue(raw, "en")?.memory).toEqual({ summary: "Early start", notes: { angel: "Woke at 5." }, impressions: {} });
+    const raw = JSON.stringify({ summary: " Early\nstart ", angel: "Woke at 5.", devil: "", impressions: {} });
+    expect(parseMemoryOutput(raw, DEFAULT_LINEUP)).toEqual({
+      summary: "Early start",
+      notes: { angel: "Woke at 5." },
+      impressions: {},
+    });
   });
 
   it("reads impressions as tidy lines and skips empty ones", () => {
     const impressions = { angel: "- Keeps promises \n\n-  Ships often", devil: "  ", other: "ignored" };
-    const raw = JSON.stringify({ language: "en", turns, memory: { summary: "s", angel: "a", devil: "d", impressions } });
-    expect(parseDialogue(raw, "en")?.memory?.impressions).toEqual({ angel: "- Keeps promises\n- Ships often" });
-    const bad = JSON.stringify({ language: "en", turns, memory: { summary: "s", angel: "a", devil: "d", impressions: "oops" } });
-    expect(parseDialogue(bad, "en")?.memory).toEqual({ summary: "s", notes: { angel: "a", devil: "d" }, impressions: {} });
+    const raw = JSON.stringify({ summary: "s", angel: "a", devil: "d", impressions });
+    expect(parseMemoryOutput(raw, DEFAULT_LINEUP)?.impressions).toEqual({ angel: "- Keeps promises\n- Ships often" });
+    const bad = JSON.stringify({ summary: "s", angel: "a", devil: "d", impressions: "oops" });
+    expect(parseMemoryOutput(bad, DEFAULT_LINEUP)).toEqual({ summary: "s", notes: { angel: "a", devil: "d" }, impressions: {} });
   });
 
-  it("keeps the banter when memory is missing or malformed", () => {
-    expect(parseDialogue(JSON.stringify({ language: "en", turns, memory: "oops" }), "en")?.memory).toBeUndefined();
-    expect(parseDialogue(JSON.stringify({ language: "en", turns }), "en")?.turns).toHaveLength(5);
+  it("ignores a memory object inside the banter answer", () => {
+    const parsed = parseDialogue(JSON.stringify({ language: "en", turns, memory: { summary: "x" } }), "en");
+    expect(parsed?.turns).toHaveLength(5);
+    expect(parsed).not.toHaveProperty("memory");
   });
 
-  it("builds a schema with memory only on request", () => {
+  it("keeps memory out of the banter schema; the memory schema has it", () => {
     expect("memory" in buildResponseSchema(["angel", "devil"]).properties).toBe(false);
-    expect("memory" in buildResponseSchema(["angel", "devil"], { memory: true }).properties).toBe(true);
+    expect(buildMemorySchema(["angel", "devil"]).properties.summary).toEqual({ type: "STRING" });
   });
 });
 

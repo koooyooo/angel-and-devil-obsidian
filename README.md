@@ -1,6 +1,6 @@
 ![logo](logo-small.jpg)
 
-# Angel & Devil (Obsidian plugin)
+# Angel and Devil (Obsidian plugin)
 
 **English** | [日本語 (README_ja.md)](README_ja.md)
 
@@ -21,7 +21,7 @@ Works entirely inside Obsidian on Windows / macOS / Linux / iOS / Android.
 1. Open **Settings → Community plugins** and turn off **Restricted mode** if needed.
 2. Press **Browse**, search for [BRAT](https://github.com/TfTHacker/obsidian42-brat), install it, and enable it.
 3. Open **Settings → BRAT → Add Beta plugin** and enter `koooyooo/angel-and-devil-obsidian`.
-4. Enable **Angel & Devil** under **Settings → Community plugins**.
+4. Enable **Angel and Devil** under **Settings → Community plugins**.
 
 ### Option 2: Manual install (without BRAT)
 
@@ -30,7 +30,7 @@ Do this on a computer (Windows / macOS / Linux). To update, repeat the steps for
 1. Download `angel-and-devil.zip` from the [latest GitHub Release](https://github.com/koooyooo/angel-and-devil-obsidian/releases/latest) and extract it (Windows: right-click → **Extract All**; macOS: double-click). You get an `angel-and-devil` folder with `main.js`, `manifest.json`, and `styles.css`.
 2. In **Settings → Community plugins**, press the folder icon next to "Installed plugins" to open `<vault>/.obsidian/plugins/`, and move the whole `angel-and-devil` folder into it (you should end up with `<vault>/.obsidian/plugins/angel-and-devil/main.js`).
    - macOS Finder hides `.obsidian`; press `Cmd` + `Shift` + `.` to show it. Create the `plugins` folder if it does not exist.
-3. Press the reload icon next to "Installed plugins" and enable **Angel & Devil**.
+3. Press the reload icon next to "Installed plugins" and enable **Angel and Devil**.
 
 ### Option 3: Install script (macOS / Linux, for developers)
 
@@ -46,12 +46,12 @@ To install a specific version, pass it as the second argument:
 curl -fsSL https://raw.githubusercontent.com/koooyooo/angel-and-devil-obsidian/main/install.sh | sh -s -- /path/to/your/vault 0.2.0
 ```
 
-Then in Obsidian: **Settings → Community plugins** → turn off **Restricted mode** if needed, and enable **Angel & Devil** (if updating, turn the plugin off and on again or reload Obsidian).
+Then in Obsidian: **Settings → Community plugins** → turn off **Restricted mode** if needed, and enable **Angel and Devil** (if updating, turn the plugin off and on again or reload Obsidian).
 
 ## Usage
 
-1. You'll need a **Google account**. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) and enter it in **Settings → Angel & Devil**. Use **Check key** to confirm it works.
-2. Open a note and press the 😇😈 button in the note header (or the ribbon icon, or the command **Angel & Devil: Start banter**). Select text first to banter about just that part.
+1. You'll need a **Google account**. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) and enter it in **Settings → Angel and Devil**. Use **Check key** to confirm it works.
+2. Open a note and press the 😇😈 button in the note header (or the ribbon icon, or the command **Angel and Devil: Start banter**). Select text first to banter about just that part.
 3. Click / tap or press Space to advance, **Skip** to show everything, **Again** to regenerate, **Save to end of note** to append the banter as a quote block.
    - When the banter is over, you can **say one thing back** in the box below it. The Devil answers first and the Angel has the last word (one exchange, once per banter). Your line and their answer are included when you save; if you had already saved, the saved block is updated. The box can be hidden in the settings (**Show the reply box**).
 4. Recommended: turn on **Enable read aloud** in the settings (off by default) to get a 🔊 button — the two voices and the characters reacting to them are much of the fun. Mind the cost: audio can cost more than text, so you are asked before every Gemini TTS call (can be turned off); replaying the same banter uses a local cache and makes no request.

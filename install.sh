@@ -78,5 +78,5 @@ echo "Installed $PLUGIN_ID ${INSTALLED_VERSION:-$VERSION} into $DEST"
 if [ -f "$DEST/data.json" ]; then
   echo "Existing settings (data.json) were kept."
 fi
-echo "In Obsidian: Settings → Community plugins → turn off Restricted mode if needed, then enable \"Angel & Devil\"."
+echo "In Obsidian: Settings → Community plugins → turn off Restricted mode if needed, then enable \"Angel and Devil\"."
 echo "If it was already enabled, turn it off and on again (or run \"Reload app without saving\") to load the new version."

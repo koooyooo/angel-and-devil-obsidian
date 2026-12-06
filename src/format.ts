@@ -12,7 +12,11 @@ export const DEFAULT_HEADING_TEMPLATE = "## 😇😈 {{title}} ({{date}} {{time}
  * per-UI-language ones of the development builds. A saved heading equal to one of these was never customized.
  */
 export const LEGACY_HEADING_TEMPLATES: readonly string[] = [
-  ...new Set(LANGUAGE_CODES.map((code) => `## 😇😈 ${stringsFor(code).pluginName} ({{date}} {{time}})`)),
+  ...new Set([
+    ...LANGUAGE_CODES.map((code) => `## 😇😈 ${stringsFor(code).pluginName} ({{date}} {{time}})`),
+    // Pre-0.2.6 English default (ampersand was later banned in the Community directory name).
+    "## 😇😈 Angel & Devil ({{date}} {{time}})",
+  ]),
 ];
 
 function pad(n: number): string {

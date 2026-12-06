@@ -1,6 +1,6 @@
 ![logo](logo-small.jpg)
 
-# Angel & Devil (Obsidian プラグイン)
+# Angel and Devil (Obsidian プラグイン)
 
 [English (README.md)](README.md) | **日本語**
 
@@ -21,7 +21,7 @@ Windows / macOS / Linux / iOS / Android のどれでも、Obsidian の中だけ�
 1. **設定 → コミュニティプラグイン** を開き、必要なら **制限モード** をオフにします。
 2. **閲覧** から [BRAT](https://github.com/TfTHacker/obsidian42-brat) を検索してインストールし、有効化します。
 3. **設定 → BRAT → Add Beta plugin** を開き、`koooyooo/angel-and-devil-obsidian` を入力して追加します。
-4. **設定 → コミュニティプラグイン** で **Angel & Devil** を有効化します。
+4. **設定 → コミュニティプラグイン** で **Angel and Devil** を有効化します。
 
 ### 方法 2: 手動でインストールする（BRAT を使わない場合）
 
@@ -30,7 +30,7 @@ Windows / macOS / Linux / iOS / Android のどれでも、Obsidian の中だけ�
 1. [最新の GitHub Release](https://github.com/koooyooo/angel-and-devil-obsidian/releases/latest) から `angel-and-devil.zip` をダウンロードして展開します（Windows は右クリック →「すべて展開」、macOS はダブルクリック）。`main.js`・`manifest.json`・`styles.css` の入った `angel-and-devil` フォルダができます。
 2. **設定 → コミュニティプラグイン** の「インストール済みプラグイン」の横にあるフォルダのアイコンを押すと、`<vault>/.obsidian/plugins/` が開きます。そこへ `angel-and-devil` フォルダごと移します（`<vault>/.obsidian/plugins/angel-and-devil/main.js` になれば正しい置き場所です）。
    - macOS の Finder では `.obsidian` が隠れています。`Cmd` + `Shift` + `.` で表示できます。`plugins` フォルダがなければ作ってください。
-3. 「インストール済みプラグイン」の横の再読み込みのアイコンを押し、**Angel & Devil** を有効化します。
+3. 「インストール済みプラグイン」の横の再読み込みのアイコンを押し、**Angel and Devil** を有効化します。
 
 ### 方法 3: インストールスクリプトを使う（macOS / Linux・開発者向け）
 
@@ -46,12 +46,12 @@ curl -fsSL https://raw.githubusercontent.com/koooyooo/angel-and-devil-obsidian/m
 curl -fsSL https://raw.githubusercontent.com/koooyooo/angel-and-devil-obsidian/main/install.sh | sh -s -- /path/to/your/vault 0.2.0
 ```
 
-実行後、Obsidian の **設定 → コミュニティプラグイン** を開き、必要に応じて **制限モード** をオフにした上で **Angel & Devil** を有効化してください（アップデート時は一度オフ→オンにするか、Obsidian をリロードしてください）。
+実行後、Obsidian の **設定 → コミュニティプラグイン** を開き、必要に応じて **制限モード** をオフにした上で **Angel and Devil** を有効化してください（アップデート時は一度オフ→オンにするか、Obsidian をリロードしてください）。
 
 ## 使い方
 
-1. **Google アカウント** が必要です。[Google AI Studio](https://aistudio.google.com/apikey) で Gemini API キーを取得し、Obsidian の **設定 → Angel & Devil** に入力します。**キーをテスト** ボタンで動作確認ができます。
-2. ノートを開き、ノートヘッダーの 😇😈 ボタン（または左リボンのアイコン、コマンドパレットの **Angel & Devil: 掛け合いを始める**）を押します。テキストを選択してから実行すると、選択範囲だけを対象に掛け合いします。
+1. **Google アカウント** が必要です。[Google AI Studio](https://aistudio.google.com/apikey) で Gemini API キーを取得し、Obsidian の **設定 → Angel and Devil** に入力します。**キーをテスト** ボタンで動作確認ができます。
+2. ノートを開き、ノートヘッダーの 😇😈 ボタン（または左リボンのアイコン、コマンドパレットの **Angel and Devil: 掛け合いを始める**）を押します。テキストを選択してから実行すると、選択範囲だけを対象に掛け合いします。
 3. クリック / タップまたは Space キーで次のセリフへ進みます。**スキップ** で全ターン一括表示、**もう一度** で再生成、**ノート末尾に保存する** で掛け合いを引用ブロックとしてノート末尾に追記します。
    - 掛け合いが終わると、下の入力欄から **ひとこと返す** ことができます。悪魔が先に応え、天使が締めます（1 往復。1 つの掛け合いにつき 1 回）。保存すると、あなたの一言と 2 人の返事も入ります。返信前に保存していた場合は、保存したブロックが返信入りのものに置き換わります。入力欄は設定（**返信欄を表示する**）で隠せます。
 4. （推奨）設定で **読み上げを有効にする** をオン（初期値はオフ）にすると、モーダルに 🔊 ボタンが表示されます。2 人の声と、声に合わせて動くキャラクターが楽しめます。ただし音声はテキストより料金が高くなることがあるため、Gemini TTS の呼び出し前には確認ダイアログが表示されます（設定で省略可）。同じ掛け合いの再生はメモリ上のキャッシュを使うため再リクエストは発生しません。

@@ -150,9 +150,9 @@ const ja = {
 export type Strings = typeof ja;
 
 const en: Strings = {
-  pluginName: "Angel & Devil",
+  pluginName: "Angel and Devil",
   commandStart: "Start banter",
-  actionTitle: "Angel & Devil banter",
+  actionTitle: "Angel and Devil banter",
   thinking: "Reading your note…",
   speaking: "Speaking",
   standby: "Standby",
@@ -225,7 +225,7 @@ const en: Strings = {
     `This calls Gemini TTS (model: ${model}, ${turns} turns) to create audio. Your Google account may be charged. Continue?`,
   ttsOff: "Read aloud is turned off. Enable it in the plugin settings.",
   commandStartVoice: "Start banter with voice",
-  actionTitleVoice: "Angel & Devil banter with voice",
+  actionTitleVoice: "Angel and Devil banter with voice",
   stepWrite: "The Angel and the Devil are writing their banter",
   stepVoice: "Recording their voices",
   tipLabel: "Tip",
@@ -267,10 +267,10 @@ const en: Strings = {
   memoTitle: (emoji: string, name: string, kind: NoteKind) =>
     `# ${emoji} ${name}'s memos (${kind === "diary" ? "diary" : "content"})`,
   memoNote: (max: number, kind: NoteKind) =>
-    `%% Angel & Devil memory. A memo is added at the bottom after every banter on ${kind === "diary" ? "a diary note" : "a note that is not a diary entry (an article, book note, …)"} (replacing the same note's memo from the same day); only the latest ${max} are kept. Edit or delete them freely. %%`,
+    `%% Angel and Devil memory. A memo is added at the bottom after every banter on ${kind === "diary" ? "a diary note" : "a note that is not a diary entry (an article, book note, …)"} (replacing the same note's memo from the same day); only the latest ${max} are kept. Edit or delete them freely. %%`,
   impressionTitle: (emoji: string, name: string) => `# ${emoji} You, as ${name} sees you`,
   impressionNote: (max: number) =>
-    `%% Angel & Devil memory. After every banter, a version rewritten from the previous impression and today's note is added at the bottom (replacing the same note's version from the same day); only the latest ${max} are kept. The next banter uses the bottom one. Edit it freely. %%`,
+    `%% Angel and Devil memory. After every banter, a version rewritten from the previous impression and today's note is added at the bottom (replacing the same note's version from the same day); only the latest ${max} are kept. The next banter uses the bottom one. Edit it freely. %%`,
   historyTitle: "# 😇😈 Banter history",
   historyNote: "%% A list of banters (one line per note and day). This history is never sent to Gemini. %%",
   loadingTips: [

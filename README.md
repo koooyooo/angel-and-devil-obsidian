@@ -65,7 +65,7 @@ Then in Obsidian: **Settings → Community plugins** → turn off **Restricted m
 
 By default, **Remember banters** and **Enable read aloud** are off to limit Gemini spend. For the full experience I use personally (voices + memory; **costs more**, especially TTS), turn on the circled options below. Keep **Confirm every time** on until you know your spend, and use a dedicated API key with a [spend cap](docs/api-key.md#recommended-key-hygiene).
 
-![Recommended settings: Remember banters, Enable read aloud, Confirm every time, and Read aloud automatically](docs/recommended-settings.jpg)
+<img src="docs/recommended-settings.jpg" width="575" alt="Recommended settings: Remember banters, Enable read aloud, Confirm every time, and Read aloud automatically" />
 
 - **Remember banters** — after every banter (saving is not needed), both characters leave a memo and rewrite their overall impression of you. Later banters build on them and avoid repeating a point. Memory adds no extra Gemini calls; the memos come back with the banter itself. Another banter on the same note on the same day (for example **Again**) replaces that day's record. Everything is kept as ordinary notes in a vault folder (default `_angel_and_devil/`, configurable):
   - `history.md`: one line per note and day, with a link to the note.

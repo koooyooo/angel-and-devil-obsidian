@@ -18,10 +18,10 @@ import { RotatingLog } from "./timing";
 import { NoteWriter } from "./writer";
 
 /**
- * Wait-time log for the read-aloud latency work (branch perf/obsidian-voice-latency). Lines hold labels and
- * milliseconds only. Set to false (or remove) once the numbers are in.
+ * Wait-time log for the read-aloud latency work (doc/ops/voice-latency.md). Lines hold labels and
+ * milliseconds only; never note text. Keep false for releases; flip on locally when measuring.
  */
-const TIMING_LOG_ENABLED = true;
+const TIMING_LOG_ENABLED = false;
 const TIMING_LOG_FILE = "timing.log";
 
 const ICON = "angel-and-devil";

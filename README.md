@@ -8,22 +8,28 @@ An angel 😇 and a devil 😈 read your note and banter about it. The angel fin
 
 https://github.com/user-attachments/assets/c8639819-61c3-4158-adbb-76ce91a943aa
 
-Status: **Phase 2 in progress** — text banter, animated modal, save to note, and read aloud with Gemini TTS (two voices, pitch-preserving speed, characters react to the voice).
+Available in [Obsidian Community plugins](https://community.obsidian.md/plugins/angel-and-devil) — text banter, animated modal, save to note, reply, memory, and read aloud with Gemini TTS (two voices, pitch-preserving speed, characters react to the voice).
 
 ## Installation
 
-The plugin is not in Obsidian's community plugin directory yet, so use one of the options below. **Option 1 (BRAT)** is recommended: it works on Windows, macOS, Linux, and mobile.
+### Community plugins (recommended)
 
-### Option 1: BRAT (recommended, auto-updates)
-
-Works entirely inside Obsidian on Windows / macOS / Linux / iOS / Android.
+Works on Windows / macOS / Linux / iOS / Android, with normal plugin updates.
 
 1. Open **Settings → Community plugins** and turn off **Restricted mode** if needed.
-2. Press **Browse**, search for [BRAT](https://github.com/TfTHacker/obsidian42-brat), install it, and enable it.
-3. Open **Settings → BRAT → Add Beta plugin** and enter `koooyooo/angel-and-devil-obsidian`.
-4. Enable **Angel and Devil** under **Settings → Community plugins**.
+2. Press **Browse**, search for **Angel and Devil**, install it, and enable it.
 
-### Option 2: Manual install (without BRAT)
+Or open the [Community directory listing](https://community.obsidian.md/plugins/angel-and-devil) and use **Add to Obsidian**.
+
+### BRAT (optional)
+
+For trying a pre-release from GitHub before it appears in Community plugins:
+
+1. Install and enable [BRAT](https://github.com/TfTHacker/obsidian42-brat).
+2. **Settings → BRAT → Add Beta plugin** → `koooyooo/angel-and-devil-obsidian`.
+3. Enable **Angel and Devil** under **Settings → Community plugins**.
+
+### Manual install
 
 Do this on a computer (Windows / macOS / Linux). To update, repeat the steps for each release.
 
@@ -32,7 +38,7 @@ Do this on a computer (Windows / macOS / Linux). To update, repeat the steps for
    - macOS Finder hides `.obsidian`; press `Cmd` + `Shift` + `.` to show it. Create the `plugins` folder if it does not exist.
 3. Press the reload icon next to "Installed plugins" and enable **Angel and Devil**.
 
-### Option 3: Install script (macOS / Linux, for developers)
+### Install script (macOS / Linux, for developers)
 
 Download the latest release directly into your Obsidian vault (`data.json` settings are preserved on updates). **It does not work on Windows.**
 

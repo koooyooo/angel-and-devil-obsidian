@@ -8,22 +8,28 @@
 
 https://github.com/user-attachments/assets/c8639819-61c3-4158-adbb-76ce91a943aa
 
-ステータス: **Phase 2 進行中** — テキスト掛け合い、アニメーション付きモーダル、ノート末尾への保存、Gemini TTS による音声読み上げ（2話者・ピッチ維持の速度調整・声に合わせたキャラクターのリアクション）に対応しています。
+[Obsidian コミュニティプラグイン](https://community.obsidian.md/plugins/angel-and-devil) に掲載済みです。テキスト掛け合い、アニメーション付きモーダル、ノート末尾への保存、返信、記憶、Gemini TTS による音声読み上げ（2話者・ピッチ維持の速度調整・声に合わせたキャラクターのリアクション）に対応しています。
 
 ## インストール方法
 
-まだ Obsidian のコミュニティプラグイン一覧には載っていないため、次のどれかの方法で入れてください。Windows・macOS・Linux・モバイルのどれでも使える **方法 1（BRAT）** をおすすめします。
+### コミュニティプラグイン（おすすめ）
 
-### 方法 1: BRAT を使う（おすすめ・自動アップデート対応）
-
-Windows / macOS / Linux / iOS / Android のどれでも、Obsidian の中だけで完結します。
+Windows / macOS / Linux / iOS / Android で利用でき、通常のプラグイン更新でアップデートされます。
 
 1. **設定 → コミュニティプラグイン** を開き、必要なら **制限モード** をオフにします。
-2. **閲覧** から [BRAT](https://github.com/TfTHacker/obsidian42-brat) を検索してインストールし、有効化します。
-3. **設定 → BRAT → Add Beta plugin** を開き、`koooyooo/angel-and-devil-obsidian` を入力して追加します。
-4. **設定 → コミュニティプラグイン** で **Angel and Devil** を有効化します。
+2. **閲覧** を開き、**Angel and Devil** を検索してインストールし、有効化します。
 
-### 方法 2: 手動でインストールする（BRAT を使わない場合）
+または [コミュニティディレクトリの掲載ページ](https://community.obsidian.md/plugins/angel-and-devil) から **Add to Obsidian** を使います。
+
+### BRAT（任意）
+
+コミュニティプラグインに出る前のプレリリースを GitHub から試す場合:
+
+1. [BRAT](https://github.com/TfTHacker/obsidian42-brat) をインストールして有効化します。
+2. **設定 → BRAT → Add Beta plugin** に `koooyooo/angel-and-devil-obsidian` を追加します。
+3. **設定 → コミュニティプラグイン** で **Angel and Devil** を有効化します。
+
+### 手動でインストールする
 
 パソコン（Windows / macOS / Linux）で行います。更新はリリースのたびに同じ手順でやり直します。
 
@@ -32,7 +38,7 @@ Windows / macOS / Linux / iOS / Android のどれでも、Obsidian の中だけ�
    - macOS の Finder では `.obsidian` が隠れています。`Cmd` + `Shift` + `.` で表示できます。`plugins` フォルダがなければ作ってください。
 3. 「インストール済みプラグイン」の横の再読み込みのアイコンを押し、**Angel and Devil** を有効化します。
 
-### 方法 3: インストールスクリプトを使う（macOS / Linux・開発者向け）
+### インストールスクリプト（macOS / Linux・開発者向け）
 
 最新の Release からビルド済みファイル（`main.js`, `manifest.json`, `styles.css`）を Vault へ直接ダウンロードして配置します（更新時も既存の設定 `data.json` はそのまま保持されます）。**Windows では動きません。**
 

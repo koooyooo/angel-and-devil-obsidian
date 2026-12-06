@@ -1,16 +1,16 @@
-import type { App } from "obsidian";
+import { type App, requireApiVersion, type SecretStorage } from "obsidian";
 import type { SecretStore, SettingsStore } from "../../ports";
 
 const SECRET_ID = "angel-and-devil-gemini-api-key";
-
-interface SecretStorageLike {
-  getSecret(id: string): string | null;
-  setSecret(id: string, secret: string): void;
-}
+/** First Obsidian release that exposes `app.secretStorage` to plugins. */
+const SECRET_STORAGE_SINCE = "1.11.4";
 
 /**
  * API key storage (design doc §5.3): Obsidian's SecretStorage when the app has it (1.11.4+),
  * the plain `apiKey` setting in data.json otherwise.
+ *
+ * Access is gated with `requireApiVersion` so `obsidianmd/no-unsupported-api` accepts a
+ * `minAppVersion` below 1.11.4 while still using SecretStorage on newer apps.
  */
 export class ObsidianSecretStore implements SecretStore {
   constructor(
@@ -18,9 +18,9 @@ export class ObsidianSecretStore implements SecretStore {
     private readonly settings: SettingsStore,
   ) {}
 
-  private get secrets(): SecretStorageLike | undefined {
-    const s = (this.app as App & { secretStorage?: SecretStorageLike }).secretStorage;
-    return s && typeof s.getSecret === "function" ? s : undefined;
+  private get secrets(): SecretStorage | undefined {
+    if (!requireApiVersion(SECRET_STORAGE_SINCE)) return undefined;
+    return this.app.secretStorage;
   }
 
   get secure(): boolean {

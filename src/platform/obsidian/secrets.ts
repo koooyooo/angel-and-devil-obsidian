@@ -1,16 +1,12 @@
-import { type App, requireApiVersion, type SecretStorage } from "obsidian";
+import { type App, type SecretStorage } from "obsidian";
 import type { SecretStore, SettingsStore } from "../../ports";
 
 const SECRET_ID = "angel-and-devil-gemini-api-key";
-/** First Obsidian release that exposes `app.secretStorage` to plugins. */
-const SECRET_STORAGE_SINCE = "1.11.4";
 
 /**
- * API key storage (design doc §5.3): Obsidian's SecretStorage when the app has it (1.11.4+),
- * the plain `apiKey` setting in data.json otherwise.
- *
- * Access is gated with `requireApiVersion` so `obsidianmd/no-unsupported-api` accepts a
- * `minAppVersion` below 1.11.4 while still using SecretStorage on newer apps.
+ * API key storage (design doc §5.3): Obsidian's SecretStorage (`minAppVersion` is 1.11.4+,
+ * when this API was exposed). A plaintext `apiKey` in data.json is only kept long enough to
+ * migrate keys saved by older plugin builds.
  */
 export class ObsidianSecretStore implements SecretStore {
   constructor(
@@ -18,24 +14,23 @@ export class ObsidianSecretStore implements SecretStore {
     private readonly settings: SettingsStore,
   ) {}
 
-  private get secrets(): SecretStorage | undefined {
-    if (!requireApiVersion(SECRET_STORAGE_SINCE)) return undefined;
+  private get secrets(): SecretStorage {
     return this.app.secretStorage;
   }
 
   get secure(): boolean {
-    return this.secrets !== undefined;
+    return true;
   }
 
   /**
-   * Moves a plaintext key left in data.json (saved on an Obsidian without SecretStorage) into
-   * SecretStorage and clears it from data.json. Runs on every load; a no-op once migrated.
+   * Moves a plaintext key left in data.json (from an older plugin build) into SecretStorage
+   * and clears it from data.json. Runs on every load; a no-op once migrated.
    */
   async migrate(): Promise<void> {
     const secrets = this.secrets;
     const settings = this.settings.get();
     const plain = settings.apiKey;
-    if (!secrets || !plain) return;
+    if (!plain) return;
     // A key already in SecretStorage wins: it was entered later than the plaintext one.
     if (!secrets.getSecret(SECRET_ID)) secrets.setSecret(SECRET_ID, plain);
     settings.apiKey = "";
@@ -43,25 +38,18 @@ export class ObsidianSecretStore implements SecretStore {
   }
 
   get(): string {
-    const secrets = this.secrets;
-    if (secrets) return secrets.getSecret(SECRET_ID) ?? "";
-    return this.settings.get().apiKey;
+    return this.secrets.getSecret(SECRET_ID) ?? "";
   }
 
   async set(value: string): Promise<void> {
     const secrets = this.secrets;
     const settings = this.settings.get();
-    if (secrets) {
-      secrets.setSecret(SECRET_ID, value);
-      // Never keep a plaintext copy once the secret store is available.
-      if (settings.apiKey) {
-        settings.apiKey = "";
-        await this.settings.save();
-      }
-      return;
+    secrets.setSecret(SECRET_ID, value);
+    // Never keep a plaintext copy once the secret store is available.
+    if (settings.apiKey) {
+      settings.apiKey = "";
+      await this.settings.save();
     }
-    settings.apiKey = value;
-    await this.settings.save();
   }
 
   /** SecretStorage has no delete; an empty value means "not set". */

@@ -2,10 +2,6 @@
 export function getLanguage(): string {
   return "en";
 }
-/** Tests control availability via the fake `app.secretStorage`; treat the API as present. */
-export function requireApiVersion(_version: string): boolean {
-  return true;
-}
 export function requestUrl(): never {
   throw new Error("requestUrl is not available in tests");
 }

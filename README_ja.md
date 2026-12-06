@@ -70,7 +70,7 @@ curl -fsSL https://raw.githubusercontent.com/koooyooo/angel-and-devil-obsidian/m
 - 記憶（既定でオフ）を使うと、キャラクターごとの、同じ種類のノートについての直近のメモ（各 10 件まで）と現在の印象もノートと一緒に送信されます。`history.md` は送信されません。メモと印象は、掛け合いが表示された時点で書き込まれます。
 - 掛け合いに返信すると、ノートの本文・掛け合い・あなたの一言（記憶がオンならメモと印象も）がもう一度 Gemini API に送信されます。
 - 音声読み上げ（既定でオフ）を使うと、生成された掛け合いテキストが Gemini TTS に送信されます。音声データはメモリ上にのみ保持されます。
-- API キーは、Obsidian がプラグイン向けに標準で提供する **SecretStorage** に保存されます（Obsidian 1.11.4 以降。それより古い場合はプラグインの `data.json` に平文で保存）。インストール済みの他のプラグインからは読み取れます。詳しくは [docs/api-key_ja.md](docs/api-key_ja.md) を参照してください。
+- API キーは、Obsidian がプラグイン向けに標準で提供する **SecretStorage** に保存されます（本プラグインの最小要件である Obsidian 1.11.4 以降が必要）。インストール済みの他のプラグインからは読み取れます。詳しくは [docs/api-key_ja.md](docs/api-key_ja.md) を参照してください。
 - Gemini API の利用（特に TTS）には Google アカウント側で料金が発生する場合があります。
 - **専用の API キー** を作成し、**利用上限** を設定することを推奨します（[API キー管理の推奨事項](docs/api-key_ja.md#api-キー管理の推奨事項) を参照）。
 

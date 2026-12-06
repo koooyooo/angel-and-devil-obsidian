@@ -70,7 +70,7 @@ Then in Obsidian: **Settings → Community plugins** → turn off **Restricted m
 - Memory (off by default) also sends each character's latest memos about notes of the same kind (up to 10 each) and current impression with the note. `history.md` is never sent. Memos and impressions are written as soon as a banter is shown.
 - Replying to a banter sends the note, the banter, and your reply (plus the memos and impressions when memory is on) to the Gemini API once more.
 - Read aloud (off by default) sends the generated banter text to Gemini TTS. Audio is kept in memory only.
-- The API key is stored in **SecretStorage**, Obsidian's standard place for plugin secrets (Obsidian 1.11.4+; older versions use this plugin's `data.json` in plain text). Other installed plugins can still read it. Details: [docs/api-key.md](docs/api-key.md).
+- The API key is stored in **SecretStorage**, Obsidian's standard place for plugin secrets (requires Obsidian 1.11.4+, which is this plugin's minimum). Other installed plugins can still read it. Details: [docs/api-key.md](docs/api-key.md).
 - Gemini API usage — especially TTS — may be billed to your Google account.
 - Use a **dedicated** API key with a **spend cap** — see [Recommended key hygiene](docs/api-key.md#recommended-key-hygiene).
 

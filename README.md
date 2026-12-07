@@ -2,13 +2,13 @@
 
 # Angel and Devil (Obsidian plugin)
 
-**English** | [日本語 (README_ja.md)](README_ja.md)
+**English** | [日本語 (README_ja.md)](README_ja.md) | [Website](https://koooyooo.github.io/angel-and-devil-site/en/)
 
 An angel 😇 and a devil 😈 read your note and banter about it. The angel finds concrete things to praise; the devil teases your slips and smuggles in one real, sharp point per turn.
 
 https://github.com/user-attachments/assets/c8639819-61c3-4158-adbb-76ce91a943aa
 
-Available in [Obsidian Community plugins](https://community.obsidian.md/plugins/angel-and-devil) — text banter, animated modal, save to note, reply, memory, and read aloud with Gemini TTS (two voices, pitch-preserving speed, characters react to the voice).
+Available in [Obsidian Community plugins](https://community.obsidian.md/plugins/angel-and-devil). Demo and overview: [project website](https://koooyooo.github.io/angel-and-devil-site/en/). Text banter, animated modal, save to note, reply, memory, and read aloud with Gemini TTS (two voices, pitch-preserving speed, characters react to the voice).
 
 ## Installation
 

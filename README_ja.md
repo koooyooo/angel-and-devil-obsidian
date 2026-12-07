@@ -2,13 +2,13 @@
 
 # Angel and Devil (Obsidian プラグイン)
 
-[English (README.md)](README.md) | **日本語**
+[English (README.md)](README.md) | **日本語** | [公式サイト](https://koooyooo.github.io/angel-and-devil-site/ja/)
 
 天使 😇 と悪魔 😈 があなたのノートを読んで掛け合いをする Obsidian プラグインです。天使はノートの中から具体的に褒められる点を見つけ、悪魔はちょっとした隙をからかいながら毎ターン鋭い指摘をひとつ混ぜ込みます。
 
 https://github.com/user-attachments/assets/c8639819-61c3-4158-adbb-76ce91a943aa
 
-[Obsidian コミュニティプラグイン](https://community.obsidian.md/plugins/angel-and-devil) に掲載済みです。テキスト掛け合い、アニメーション付きモーダル、ノート末尾への保存、返信、記憶、Gemini TTS による音声読み上げ（2話者・ピッチ維持の速度調整・声に合わせたキャラクターのリアクション）に対応しています。
+[Obsidian コミュニティプラグイン](https://community.obsidian.md/plugins/angel-and-devil) に掲載済みです。デモと概要は [公式サイト](https://koooyooo.github.io/angel-and-devil-site/ja/) を参照してください。テキスト掛け合い、アニメーション付きモーダル、ノート末尾への保存、返信、記憶、Gemini TTS による音声読み上げ（2話者・ピッチ維持の速度調整・声に合わせたキャラクターのリアクション）に対応しています。
 
 ## インストール方法
 

@@ -85,6 +85,12 @@ export const zhHans: Strings = {
   tipLabel: "小提示",
   ttsConfirmOk: "朗读",
   ttsConfirmDontAsk: "以后不再询问（可在设置的“每次确认”中恢复）",
+  imageConfirmTitle: "要读取笔记中的照片吗？",
+  imageConfirmBody: (count: number) =>
+    `这篇笔记里有 ${count} 张照片。要把照片内容也发送到 Google 的 Gemini API，并纳入斗嘴吗？`,
+  imageConfirmPhotos: "连照片一起读",
+  imageConfirmText: "只读正文",
+  imagesSkipped: (n: number) => (n === 1 ? "有 1 张照片无法发送，已跳过。" : `有 ${n} 张照片无法发送，已跳过。`),
   setTtsHeading: "朗读（Gemini TTS）",
   setTtsEnabled: "启用朗读",
   setTtsEnabledDesc: "在斗嘴画面中显示“朗读”按钮。生成音频的费用可能比文本更高。",

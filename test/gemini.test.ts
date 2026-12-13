@@ -83,6 +83,19 @@ describe("buildRequest", () => {
     expect(b.generationConfig.responseSchema).toBeTruthy();
     expect(b.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
   });
+
+  it("puts allowed note images before the text part", () => {
+    const { body } = buildRequest({
+      text: "see the journal photo",
+      language: "auto",
+      rounds: 2,
+      model: "m",
+      images: [{ mimeType: "image/png", data: "abc", bytes: 3, name: "page.png" }],
+    });
+    const parts = (body as { contents: Array<{ parts: unknown[] }> }).contents[0].parts;
+    expect(parts[0]).toEqual({ inlineData: { mimeType: "image/png", data: "abc" } });
+    expect(parts[1]).toEqual(expect.objectContaining({ text: expect.stringContaining("attached image") }));
+  });
 });
 
 describe("DialogueGenerator", () => {

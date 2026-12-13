@@ -90,6 +90,13 @@ const ja = {
   tipLabel: "ひとこと",
   ttsConfirmOk: "読み上げる",
   ttsConfirmDontAsk: "今後は確認しない（設定の「毎回確認する」で元に戻せます）",
+  imageConfirmTitle: "ノートの写真を読みますか？",
+  imageConfirmBody: (count: number) =>
+    `このノートには写真が ${count} 枚あります。写真の内容も Google の Gemini API に送り、掛け合いに含めますか？`,
+  imageConfirmPhotos: "写真も読む",
+  imageConfirmText: "本文だけ読む",
+  imagesSkipped: (n: number) =>
+    n === 1 ? "送れない写真が 1 枚あったので、その分は読みませんでした。" : `送れない写真が ${n} 枚あったので、その分は読みませんでした。`,
   setTtsHeading: "読み上げ（Gemini TTS）",
   setTtsEnabled: "読み上げを有効にする",
   setTtsEnabledDesc: "掛け合いの画面に「読み上げ」ボタンを出します。音声の生成はテキストより料金が高くなることがあります。",
@@ -231,6 +238,13 @@ const en: Strings = {
   tipLabel: "Tip",
   ttsConfirmOk: "Read aloud",
   ttsConfirmDontAsk: "Don't ask again (turn \"Confirm every time\" back on in the settings)",
+  imageConfirmTitle: "Read the photos in this note?",
+  imageConfirmBody: (count: number) =>
+    `This note has ${count} ${count === 1 ? "photo" : "photos"}. Send ${count === 1 ? "it" : "them"} to the Google Gemini API and include ${count === 1 ? "it" : "them"} in the banter?`,
+  imageConfirmPhotos: "Read the photos too",
+  imageConfirmText: "Text only",
+  imagesSkipped: (n: number) =>
+    n === 1 ? "1 photo could not be sent, so it was left out." : `${n} photos could not be sent, so they were left out.`,
   setTtsHeading: "Read aloud (Gemini TTS)",
   setTtsEnabled: "Enable read aloud",
   setTtsEnabledDesc: "Adds a Read aloud button to the banter. Audio generation can cost more than text.",

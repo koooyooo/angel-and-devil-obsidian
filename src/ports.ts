@@ -6,7 +6,7 @@ import type { Strings } from "./i18n";
 import type { DateFormatMatcher } from "./memory";
 import type { AadSettings } from "./settings-model";
 import type { Lang } from "./types";
-import type { DialogueView, ModalHandlers, ModalOptions, TtsConfirmResult } from "./ui/types";
+import type { DialogueView, ImageConfirmChoice, ModalHandlers, ModalOptions, TtsConfirmResult } from "./ui/types";
 
 /** Fixed for the session, so passed as a value rather than asked for. */
 export interface Environment {
@@ -56,6 +56,8 @@ export interface NoteStore {
   isTaken(path: string): boolean;
   /** Reads the note (a cached copy is fine). */
   read(note: NoteRef): Promise<string>;
+  /** Reads a vault file as bytes (note images). */
+  readBinary(file: NoteRef): Promise<Uint8Array>;
   /** Reads and writes in one step, so a concurrent edit is not lost (Vault.process). */
   process(note: NoteRef, update: (data: string) => string): Promise<void>;
   create(path: string, data: string): Promise<NoteRef>;
@@ -109,6 +111,11 @@ export interface DialogueUi {
    * so audio can be unlocked within the gesture (iOS).
    */
   confirmTts(info: { model: string; turns: string }, onApprove: () => void, strings: Strings): Promise<TtsConfirmResult>;
+  /**
+   * Asks whether vault images in the note may be sent with this banter.
+   * Shown only when at least one sendable image was found.
+   */
+  confirmImages(info: { count: number }, strings: Strings): Promise<ImageConfirmChoice>;
   /** Opens this plugin's settings. Does nothing where that is not possible. */
   openSettings(): void;
 }

@@ -65,3 +65,6 @@ export interface TtsConfirmResult {
   /** The user ticked "Don't ask again" and pressed OK. Always false when cancelled. */
   dontAskAgain: boolean;
 }
+
+/** Answer to the per-launch photo confirmation (doc/feature/images). */
+export type ImageConfirmChoice = "photos" | "text" | "cancel";

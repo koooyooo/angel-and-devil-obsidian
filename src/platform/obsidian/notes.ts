@@ -29,6 +29,10 @@ export class ObsidianNoteStore implements NoteStore {
     return this.app.vault.cachedRead(asFile(note));
   }
 
+  async readBinary(file: NoteRef): Promise<Uint8Array> {
+    return new Uint8Array(await this.app.vault.readBinary(asFile(file)));
+  }
+
   async process(note: NoteRef, update: (data: string) => string): Promise<void> {
     await this.app.vault.process(asFile(note), update);
   }

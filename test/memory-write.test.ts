@@ -102,6 +102,14 @@ describe("buildMemoryWriteRequest", () => {
       "impressions",
     ]);
   });
+
+  it("sends the same note images as the banter", () => {
+    const body = buildMemoryWriteRequest({
+      base: { ...base, images: [{ mimeType: "image/png", data: "abc", bytes: 3, name: "page.png" }] },
+      dialogue,
+    }).body as { contents: Array<{ parts: unknown[] }> };
+    expect(body.contents[0].parts[0]).toEqual({ inlineData: { mimeType: "image/png", data: "abc" } });
+  });
 });
 
 describe("parseMemoryOutput", () => {

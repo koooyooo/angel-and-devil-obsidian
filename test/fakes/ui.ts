@@ -1,6 +1,6 @@
 import type { Strings } from "../../src/i18n";
 import type { DialogueUi, Notifier } from "../../src/ports";
-import type { DialogueView, ModalHandlers, ModalOptions, TtsConfirmResult } from "../../src/ui/types";
+import type { DialogueView, ImageConfirmChoice, ModalHandlers, ModalOptions, TtsConfirmResult } from "../../src/ui/types";
 
 type ViewCall = { [K in keyof DialogueView]: [K, ...Parameters<DialogueView[K]>] }[keyof DialogueView];
 
@@ -57,9 +57,12 @@ export class FakeDialogueView implements DialogueView {
 export class FakeDialogueUi implements DialogueUi {
   readonly views: FakeDialogueView[] = [];
   readonly confirms: Array<{ model: string; turns: string }> = [];
+  readonly imageConfirms: Array<{ count: number }> = [];
   settingsOpened = 0;
   /** The answer to the next TTS confirms. */
   confirmAnswer: TtsConfirmResult = { approved: true, dontAskAgain: false };
+  /** The answer to the next photo confirms. */
+  imageAnswer: ImageConfirmChoice = "photos";
 
   get view(): FakeDialogueView | undefined {
     return this.views[this.views.length - 1];
@@ -75,6 +78,11 @@ export class FakeDialogueUi implements DialogueUi {
     this.confirms.push(info);
     if (this.confirmAnswer.approved) onApprove();
     return this.confirmAnswer;
+  }
+
+  async confirmImages(info: { count: number }, _s: Strings): Promise<ImageConfirmChoice> {
+    this.imageConfirms.push(info);
+    return this.imageAnswer;
   }
 
   openSettings(): void {

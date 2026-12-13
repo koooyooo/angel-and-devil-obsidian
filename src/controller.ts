@@ -8,9 +8,11 @@ import type { DialogueGenerator, GenerateInput, ReplyResult } from "./gemini/gen
 import { MAX_TURNS, MIN_TURNS, REPLY_TURNS } from "./gemini/schema";
 import type { TtsService } from "./gemini/tts";
 import { runtimeLanguage, stringsFor } from "./i18n";
-import { normalizeReply, prepareInput } from "./input";
+import { loadNoteImages, stripImageEmbeds, type NoteImage } from "./images";
+import { MIN_INPUT_CHARS, normalizeReply, prepareInput } from "./input";
 import type { LoadedMemory, MemoryStore, MemoryUse } from "./memory-store";
-import type { DialogueUi, Environment, LaunchSource, NoteRef, Notifier, SecretStore, SettingsStore } from "./ports";
+import type { DialogueUi, Environment, LaunchSource, NoteRef, NoteStore, Notifier, SecretStore, SettingsStore } from "./ports";
+import type { ImageConfirmChoice } from "./ui/types";
 import type { Strings } from "./i18n";
 import { TimingTrace, type TimingLog } from "./timing";
 import type { CharacterSpec, Dialogue, Lang, Turn } from "./types";
@@ -31,6 +33,10 @@ interface DialogueSession {
   sourceFile: NoteRef;
   input: string;
   truncated: boolean;
+  /** Sendable vault images found in the input. Empty when the note has none. */
+  images: NoteImage[];
+  /** Whether this generation may send `images`. Set by the photo confirmation. */
+  includeImages: boolean;
   lineup: readonly [CharacterSpec, CharacterSpec];
   /** Memory folder and note kind for this banter, or null when memory is off (or the note is inside that folder). */
   memory: MemoryUse | null;
@@ -59,6 +65,7 @@ export interface ControllerDeps {
   tts: TtsService;
   writer: NoteWriter;
   memory: MemoryStore;
+  notes: Pick<NoteStore, "resolveLink" | "readBinary">;
   ui: DialogueUi;
   notifier: Notifier;
   env: Environment;
@@ -133,6 +140,20 @@ export class DialogueController {
       return;
     }
 
+    const loaded = await loadNoteImages(this.deps.notes, file.path, prepared.text);
+    if (loaded.skipped > 0) this.deps.notifier.notify(this.rt.imagesSkipped(loaded.skipped));
+
+    let includeImages = false;
+    if (loaded.images.length > 0) {
+      const choice = await this.deps.ui.confirmImages({ count: loaded.images.length }, this.rt);
+      if (choice === "cancel") return;
+      includeImages = choice === "photos";
+      if (!includeImages && stripImageEmbeds(prepared.text).length < MIN_INPUT_CHARS) {
+        this.deps.notifier.notify(this.rt.tooShort);
+        return;
+      }
+    }
+
     this.close();
     if (mode === "voice" && !(await this.approveVoice(`${MIN_TURNS}–${MAX_TURNS}`))) return;
 
@@ -147,6 +168,8 @@ export class DialogueController {
       sourceFile: file,
       input: prepared.text,
       truncated: prepared.truncated,
+      images: loaded.images,
+      includeImages,
       lineup,
       memory: memoryUse,
       replying: false,
@@ -173,17 +196,24 @@ export class DialogueController {
         lang: this.lang,
       },
     );
-    await this.generate({ voiceApproved: mode === "voice" });
+    await this.generate({ voiceApproved: mode === "voice", imagesApproved: true });
   }
 
   /**
    * ② / ③ / ⑥: (re)generates for the current session. In voice mode the voice is prepared too
-   * before anything is shown. `voiceApproved` skips the confirm when the launch already asked.
+   * before anything is shown. `voiceApproved` / `imagesApproved` skip the confirm when the launch already asked.
    */
-  async generate(options: { voiceApproved?: boolean } = {}): Promise<void> {
+  async generate(options: { voiceApproved?: boolean; imagesApproved?: boolean } = {}): Promise<void> {
     const session = this.session;
     const modal = this.modal;
     if (!session || !modal) return;
+
+    if (session.images.length > 0 && !options.imagesApproved) {
+      const choice = await this.askImages(session.images.length);
+      if (this.session !== session) return;
+      if (choice === "cancel") return;
+      session.includeImages = choice === "photos";
+    }
 
     let voice = session.mode === "voice";
     // Again / Retry in voice mode are new TTS calls: ask again (inside this click), or fall back to text.
@@ -225,6 +255,7 @@ export class DialogueController {
         memory && session.memory
           ? { kind: session.memory.kind, memos: memory.memos, impressions: memory.impressions }
           : undefined,
+      images: session.includeImages ? session.images : undefined,
     };
     let dialogue: Dialogue;
     trace.mark(
@@ -414,6 +445,10 @@ export class DialogueController {
    * Billing confirmation (F-6.2) and the iOS audio unlock. Call it before any other await in a click
    * handler where possible, so the unlock still counts as part of the user gesture.
    */
+  private askImages(count: number): Promise<ImageConfirmChoice> {
+    return this.deps.ui.confirmImages({ count }, this.rt);
+  }
+
   private async approveVoice(turns: string): Promise<boolean> {
     const tts = this.settings.tts;
     const player = this.ensurePlayer();

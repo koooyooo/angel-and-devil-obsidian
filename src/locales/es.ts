@@ -84,6 +84,13 @@ export const es: Strings = {
   tipLabel: "Consejo",
   ttsConfirmOk: "Leer en voz alta",
   ttsConfirmDontAsk: "No volver a preguntar (vuelve a activar «Confirmar cada vez» en los ajustes)",
+  imageConfirmTitle: "¿Leer las fotos de esta nota?",
+  imageConfirmBody: (count: number) =>
+    `Esta nota tiene ${count} foto${count === 1 ? "" : "s"}. ¿Enviarlas también a la API de Gemini de Google e incluirlas en el diálogo?`,
+  imageConfirmPhotos: "Leer también las fotos",
+  imageConfirmText: "Solo el texto",
+  imagesSkipped: (n: number) =>
+    n === 1 ? "No se pudo enviar 1 foto, así que se omitió." : `No se pudieron enviar ${n} fotos, así que se omitieron.`,
   setTtsHeading: "Lectura en voz alta (Gemini TTS)",
   setTtsEnabled: "Activar lectura en voz alta",
   setTtsEnabledDesc: "Añade un botón de lectura al diálogo. Generar audio puede costar más que el texto.",

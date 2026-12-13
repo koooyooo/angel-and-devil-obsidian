@@ -76,6 +76,7 @@ export default class AngelDevilPlugin extends Plugin {
       tts: new TtsService(client),
       writer: new NoteWriter(notes),
       memory: new MemoryStore(notes, new ObsidianDailyNoteRules(this.app), () => this.settings.memory),
+      notes,
       ui: new ObsidianDialogueUi(this.app, this.manifest.id),
       notifier: obsidianNotifier,
       env: this.env,

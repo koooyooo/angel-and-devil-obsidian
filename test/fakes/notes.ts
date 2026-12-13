@@ -18,6 +18,7 @@ function withoutMd(path: string): string {
  */
 export class FakeNoteStore implements NoteStore {
   private readonly files = new Map<FakeNote, string>();
+  private readonly binaries = new Map<FakeNote, Uint8Array>();
   private readonly folders = new Set<string>();
   private readonly frontmatters = new Map<FakeNote, Record<string, unknown>>();
   /** Every write, in order (for tests that check nothing else was touched). */
@@ -33,6 +34,15 @@ export class FakeNoteStore implements NoteStore {
     this.files.set(note, content);
     this.addParents(path);
     if (frontmatter) this.frontmatters.set(note, frontmatter);
+    return note;
+  }
+
+  /** Test setup: adds a binary vault file such as a pasted photo. */
+  addBinary(path: string, bytes: Uint8Array): FakeNote {
+    const note = new FakeNote(path);
+    this.files.set(note, "");
+    this.binaries.set(note, bytes);
+    this.addParents(path);
     return note;
   }
 
@@ -65,6 +75,12 @@ export class FakeNoteStore implements NoteStore {
 
   async read(note: NoteRef): Promise<string> {
     return this.mustGet(note);
+  }
+
+  async readBinary(file: NoteRef): Promise<Uint8Array> {
+    const stored = this.binaries.get(file as FakeNote);
+    if (stored) return stored;
+    return new TextEncoder().encode(this.mustGet(file));
   }
 
   async process(note: NoteRef, update: (data: string) => string): Promise<void> {
@@ -110,9 +126,16 @@ export class FakeNoteStore implements NoteStore {
   }
 
   resolveLink(target: string, _fromPath: string): NoteRef | null {
-    const t = withoutMd(target.split("#")[0].trim());
+    const raw = target.split("#")[0].trim();
+    const t = withoutMd(raw);
     const notes = [...this.files.keys()];
-    return notes.find((n) => withoutMd(n.path) === t) ?? notes.find((n) => n.basename === t) ?? null;
+    return (
+      notes.find((n) => n.path === raw) ??
+      notes.find((n) => n.path.endsWith(`/${raw}`)) ??
+      notes.find((n) => withoutMd(n.path) === t) ??
+      notes.find((n) => n.basename === t || n.basename === raw) ??
+      null
+    );
   }
 
   private find(path: string): FakeNote | undefined {

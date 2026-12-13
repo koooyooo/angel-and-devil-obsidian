@@ -1,6 +1,6 @@
 import { App, Modal } from "obsidian";
 import type { Strings } from "../i18n";
-import type { TtsConfirmResult } from "./types";
+import type { ImageConfirmChoice, TtsConfirmResult } from "./types";
 
 /**
  * Billing confirmation before calling Gemini TTS (F-6.2), same content as speak.py's confirm_tts_charge.
@@ -38,6 +38,50 @@ export function confirmTts(
       override onClose(): void {
         this.contentEl.empty();
         if (!settled) resolve({ approved: false, dontAskAgain: false });
+      }
+    })(app);
+    modal.open();
+  });
+}
+
+/**
+ * Per-launch confirmation before sending vault images (doc/feature/images).
+ * Closing the dialog without a button is "cancel".
+ */
+export function confirmImages(app: App, info: { count: number }, t: Strings): Promise<ImageConfirmChoice> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (choice: ImageConfirmChoice) => {
+      if (settled) return;
+      settled = true;
+      resolve(choice);
+    };
+    const modal = new (class extends Modal {
+      override onOpen(): void {
+        this.modalEl.addClass("aad-confirm");
+        this.setTitle(t.imageConfirmTitle);
+        this.contentEl.createEl("p", { text: t.imageConfirmBody(info.count) });
+        const row = this.contentEl.createDiv({ cls: "modal-button-container" });
+        const cancel = row.createEl("button", { text: t.cancel });
+        const textOnly = row.createEl("button", { text: t.imageConfirmText });
+        const photos = row.createEl("button", { text: t.imageConfirmPhotos, cls: "mod-cta" });
+        cancel.addEventListener("click", () => {
+          finish("cancel");
+          this.close();
+        });
+        textOnly.addEventListener("click", () => {
+          finish("text");
+          this.close();
+        });
+        photos.addEventListener("click", () => {
+          finish("photos");
+          this.close();
+        });
+        window.setTimeout(() => photos.focus(), 0);
+      }
+      override onClose(): void {
+        this.contentEl.empty();
+        finish("cancel");
       }
     })(app);
     modal.open();

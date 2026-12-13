@@ -84,6 +84,13 @@ export const de: Strings = {
   tipLabel: "Tipp",
   ttsConfirmOk: "Vorlesen",
   ttsConfirmDontAsk: "Nicht mehr fragen („Jedes Mal bestätigen“ in den Einstellungen wieder einschalten)",
+  imageConfirmTitle: "Fotos in dieser Notiz lesen?",
+  imageConfirmBody: (count: number) =>
+    `Diese Notiz enthält ${count} Foto${count === 1 ? "" : "s"}. Sollen sie ebenfalls an die Google-Gemini-API gesendet und in den Dialog einbezogen werden?`,
+  imageConfirmPhotos: "Fotos mitlesen",
+  imageConfirmText: "Nur den Text",
+  imagesSkipped: (n: number) =>
+    n === 1 ? "1 Foto konnte nicht gesendet werden und wurde ausgelassen." : `${n} Fotos konnten nicht gesendet werden und wurden ausgelassen.`,
   setTtsHeading: "Vorlesen (Gemini TTS)",
   setTtsEnabled: "Vorlesen aktivieren",
   setTtsEnabledDesc: "Fügt dem Dialog eine Vorlese-Schaltfläche hinzu. Audio zu erzeugen kann mehr kosten als Text.",

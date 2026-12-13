@@ -85,6 +85,12 @@ export const zhHant: Strings = {
   tipLabel: "小提示",
   ttsConfirmOk: "朗讀",
   ttsConfirmDontAsk: "以後不再詢問（可在設定的「每次確認」中恢復）",
+  imageConfirmTitle: "要讀取筆記中的照片嗎？",
+  imageConfirmBody: (count: number) =>
+    `這篇筆記裡有 ${count} 張照片。要把照片內容也傳送到 Google 的 Gemini API，並納入鬥嘴嗎？`,
+  imageConfirmPhotos: "連照片一起讀",
+  imageConfirmText: "只讀正文",
+  imagesSkipped: (n: number) => (n === 1 ? "有 1 張照片無法傳送，已略過。" : `有 ${n} 張照片無法傳送，已略過。`),
   setTtsHeading: "朗讀（Gemini TTS）",
   setTtsEnabled: "啟用朗讀",
   setTtsEnabledDesc: "在鬥嘴畫面中顯示「朗讀」按鈕。產生音訊的費用可能比文字更高。",

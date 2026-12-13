@@ -127,6 +127,14 @@ describe("buildReplyMessage", () => {
     };
     expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
   });
+  it("keeps the banter's images in the reply request", () => {
+    const withImages = {
+      ...input,
+      base: { ...base, images: [{ mimeType: "image/jpeg", data: "xyz", bytes: 3, name: "page.jpg" }] },
+    };
+    const parts = (buildReplyRequest(withImages).body as { contents: Array<{ parts: unknown[] }> }).contents[0].parts;
+    expect(parts[0]).toEqual({ inlineData: { mimeType: "image/jpeg", data: "xyz" } });
+  });
 });
 
 describe("DialogueGenerator.reply", () => {

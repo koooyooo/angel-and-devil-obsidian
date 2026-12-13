@@ -63,6 +63,7 @@ function setup(o: { key?: string; saved?: Record<string, unknown>; generate?: ()
     tts: tts as unknown as TtsService,
     writer: new NoteWriter(notes),
     memory: new MemoryStore(notes, new FakeDailyNoteRules(), () => settings.get().memory),
+    notes,
     ui,
     notifier,
     env: { uiLanguage: "en", isMobile: false },
@@ -363,5 +364,97 @@ describe("DialogueController: read aloud", () => {
     await launch("voice");
     expect(notifier.messages).toEqual([en.err_server]);
     expect(last(ui.view?.calls ?? [])).toEqual(["showDialogue", banter, expect.objectContaining({ reveal: "timer" })]);
+  });
+});
+
+describe("DialogueController: note images", () => {
+  const PHOTO_NOTE = "Today I photographed my journal.\n![[journal.png]]";
+
+  function setupPhoto(saved: Record<string, unknown> = {}) {
+    const ctx = setup({ saved });
+    ctx.notes.addBinary("journal.png", new Uint8Array([1, 2, 3, 4]));
+    return {
+      ...ctx,
+      launch: (mode: "text" | "voice" = "text") =>
+        ctx.controller.start({ note: ctx.note, text: PHOTO_NOTE, selection: "" }, mode),
+    };
+  }
+
+  it("does not ask about photos when the note has none", async () => {
+    const { ui, launch } = setup();
+    await launch();
+    expect(ui.imageConfirms).toHaveLength(0);
+  });
+
+  it("sends allowed photos with the banter, the reply, and the memory write", async () => {
+    const { ui, generator, controller, launch } = setupPhoto();
+    ui.imageAnswer = "photos";
+    await launch();
+    expect(ui.imageConfirms).toEqual([{ count: 1 }]);
+    expect(generator.generate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: PHOTO_NOTE,
+        images: [expect.objectContaining({ mimeType: "image/png", name: "journal.png" })],
+      }),
+      expect.anything(),
+    );
+    await controller.reply("I will!");
+    expect(generator.reply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        base: expect.objectContaining({ images: [expect.objectContaining({ name: "journal.png" })] }),
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("keeps the banter going on text only, without sending photos", async () => {
+    const { ui, generator, launch } = setupPhoto();
+    ui.imageAnswer = "text";
+    await launch();
+    expect(generator.generate).toHaveBeenCalledWith(expect.objectContaining({ text: PHOTO_NOTE, images: undefined }), expect.anything());
+  });
+
+  it("aborts the launch when the photo confirm is cancelled", async () => {
+    const { ui, generator, launch } = setupPhoto();
+    ui.imageAnswer = "cancel";
+    await launch();
+    expect(ui.views).toHaveLength(0);
+    expect(generator.generate).not.toHaveBeenCalled();
+  });
+
+  it("treats a photo-only note as too short when the user chooses text only", async () => {
+    const { notes, note, ui, notifier, controller } = setup();
+    notes.addBinary("journal.png", new Uint8Array([1, 2, 3]));
+    ui.imageAnswer = "text";
+    await controller.start({ note, text: "![[journal.png]]", selection: "" });
+    expect(notifier.messages).toEqual([en.tooShort]);
+    expect(ui.views).toHaveLength(0);
+  });
+
+  it("asks about photos before the TTS confirm on a voice launch", async () => {
+    const ctx = setupPhoto({ tts: { enabled: true } });
+    const order: string[] = [];
+    const origImages = ctx.ui.confirmImages.bind(ctx.ui);
+    const origTts = ctx.ui.confirmTts.bind(ctx.ui);
+    ctx.ui.confirmImages = async (info, s) => {
+      order.push("images");
+      return origImages(info, s);
+    };
+    ctx.ui.confirmTts = async (info, onApprove, s) => {
+      order.push("tts");
+      return origTts(info, onApprove, s);
+    };
+    await ctx.launch("voice");
+    expect(order).toEqual(["images", "tts"]);
+  });
+
+  it("asks again on Again, and does not regenerate when cancelled", async () => {
+    const { ui, generator, controller, launch } = setupPhoto();
+    await launch();
+    expect(generator.generate).toHaveBeenCalledTimes(1);
+    ui.imageAnswer = "cancel";
+    await controller.generate();
+    expect(ui.imageConfirms).toHaveLength(2);
+    expect(generator.generate).toHaveBeenCalledTimes(1);
   });
 });

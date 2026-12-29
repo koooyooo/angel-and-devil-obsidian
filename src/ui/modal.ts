@@ -103,7 +103,9 @@ export class DialogueModal extends Modal implements DialogueView {
     closeButton.addEventListener("click", () => this.close());
 
     this.stageEl = panel.createDiv({ cls: "aad-stage" });
-    this.stageEl.createDiv({ cls: "aad-burst", attr: { "aria-hidden": "true" } });
+    // The layer is the burst's size container, so the fade radius can follow the stage.
+    this.stageEl.createDiv({ cls: "aad-burst-layer", attr: { "aria-hidden": "true" } })
+      .createDiv({ cls: "aad-burst" });
     const [leadSpec, counterSpec] = this.lineup;
     const leadSlot = this.buildChar(leadSpec, "lead");
     const counterSlot = this.buildChar(counterSpec, "counter");

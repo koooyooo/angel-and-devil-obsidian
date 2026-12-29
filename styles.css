@@ -152,6 +152,23 @@
   overflow: hidden;
 }
 
+/* Size container matching the clipped stage, so the fade radius follows the stage. */
+.aad-burst-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  /* Soften the top and bottom edges when the circular fade is wider than the box is tall. */
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 7%, #000 93%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  mask-composite: intersect;
+}
 .aad-burst {
   position: absolute;
   left: 14%;
@@ -163,6 +180,8 @@
   background: repeating-conic-gradient(from 0deg, var(--aad-burst-color) 0deg 5deg, transparent 5deg 13deg);
   -webkit-mask-image: radial-gradient(circle, transparent 8%, #000 20%, transparent 56%);
   mask-image: radial-gradient(circle, transparent 8%, #000 20%, transparent 56%);
+  -webkit-mask-image: radial-gradient(circle min(46cqw, 540px), transparent 8%, #000 22%, transparent 100%);
+  mask-image: radial-gradient(circle min(46cqw, 540px), transparent 8%, #000 22%, transparent 100%);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s, left 0.4s;
@@ -720,6 +739,19 @@
 }
 .aad-mobile .aad-actions .aad-button {
   flex: 1 1 0;
+}
+/* iPad is treated as mobile, but 96px frames are sized for a phone and look small on a tablet.
+   min-height keeps phone landscape on the phone size. */
+@media (min-width: 700px) and (min-height: 700px) {
+  .aad-mobile .aad-char-frame {
+    width: clamp(156px, 18vw, 208px);
+  }
+  .aad-mobile .aad-char-name {
+    font-size: 1.28em;
+  }
+  .aad-mobile .aad-burst {
+    top: 13%;
+  }
 }
 
 /* ---------- Reduced motion (F-4.7) ---------- */

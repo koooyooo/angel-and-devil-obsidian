@@ -18,6 +18,12 @@ export interface AvatarPickerOptions {
 
 /** Draws one choice button per art style, with the current lineup as a small preview. */
 export function renderAvatarStylePicker(parent: HTMLElement, options: AvatarPickerOptions): HTMLElement {
+  // Declarative settings reuse the row and only clear the control slot. Drop a
+  // picker left on the setting row so a redraw cannot stack a second copy.
+  for (const existing of Array.from(parent.children)) {
+    if (existing.classList.contains("aad-avatar-picker")) existing.remove();
+  }
+
   const panel = parent.createDiv({ cls: "aad-avatar-picker", attr: { role: "radiogroup" } });
   const buttons: HTMLButtonElement[] = [];
 

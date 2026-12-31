@@ -37,7 +37,7 @@ export class AadSettingTab extends PluginSettingTab {
         aliases: [t.setGetKey, t.setCheckKey, t.setApiKeySave, t.setApiKeyDelete],
         render: (setting) => {
           setting.setName(t.setApiKey);
-          this.renderApiKey(setting);
+          return this.renderApiKey(setting);
         },
       },
       {
@@ -63,7 +63,7 @@ export class AadSettingTab extends PluginSettingTab {
         desc: t.setAvatarStyleDesc,
         render: (setting) => {
           setting.setName(t.setAvatarStyle).setDesc(t.setAvatarStyleDesc);
-          renderAvatarStylePicker(setting.settingEl, {
+          const picker = renderAvatarStylePicker(setting.settingEl, {
             selected: s.avatarStyle,
             lineup: resolveLineup(s.lineup),
             labels: { symbol: t.setAvatarStyleSymbol, "illustration-a": t.setAvatarStyleIllustrationA },
@@ -71,9 +71,9 @@ export class AadSettingTab extends PluginSettingTab {
             onSelect: (style: AvatarStyle) => {
               s.avatarStyle = style;
               void this.plugin.saveSettings();
-              this.refreshTab();
             },
           });
+          return () => picker.remove();
         },
       },
       {
@@ -327,7 +327,7 @@ export class AadSettingTab extends PluginSettingTab {
     await this.plugin.saveSettings();
     if (key === "showRibbon" || key === "showStatusBar") this.plugin.refreshLaunchers();
     if (key === "tts.enabled") this.plugin.attachHeaderActions();
-    if (key === "memory.enabled" || key === "tts.enabled") this.refreshTab();
+    if (key === "memory.enabled" || key === "tts.enabled") this.refreshVisibility();
   }
 
   override display(): void {
@@ -468,10 +468,27 @@ export class AadSettingTab extends PluginSettingTab {
     else this.display();
   }
 
-  private renderApiKey(setting: Setting): void {
+  /** Show or hide rows whose `visible` predicate depends on the saved toggle. */
+  private refreshVisibility(): void {
+    if (requireApiVersion("1.13.0")) this.refreshDomState();
+    else this.display();
+  }
+
+  /** Actions and the note sit after the row; a reused row would otherwise keep the old pair. */
+  private clearApiKeyExtras(settingEl: HTMLElement): void {
+    let next = settingEl.nextElementSibling;
+    while (next instanceof HTMLElement && (next.hasClass("aad-key-actions") || next.hasClass("aad-key-note"))) {
+      const current = next;
+      next = next.nextElementSibling;
+      current.remove();
+    }
+  }
+
+  private renderApiKey(setting: Setting): () => void {
     const keys = this.plugin.keys;
     const saved = hasApiKey(keys.get());
     setting.settingEl.addClass("aad-key-setting");
+    this.clearApiKeyExtras(setting.settingEl);
     const keyActions = createDiv({ cls: "aad-key-actions" });
     const keyNote = createDiv({ cls: "aad-key-note setting-item-description" });
     setting.settingEl.after(keyActions, keyNote);
@@ -536,6 +553,10 @@ export class AadSettingTab extends PluginSettingTab {
         })();
       });
     }
+    return () => {
+      keyActions.remove();
+      keyNote.remove();
+    };
   }
 
   private displayMemory(containerEl: HTMLElement): void {

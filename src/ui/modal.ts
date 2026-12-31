@@ -90,6 +90,10 @@ export class DialogueModal extends Modal implements DialogueView {
     this.modalEl.addClass("aad-modal");
     if (Platform.isMobile) this.modalEl.addClass("aad-mobile");
     if (!this.motion) this.modalEl.addClass("aad-no-motion");
+    // Hide Obsidian's own chrome without !important; [hidden] is enough once the node is marked.
+    for (const child of Array.from(this.modalEl.children)) {
+      if (child !== this.contentEl) child.setAttribute("hidden", "");
+    }
 
     const { contentEl } = this;
     contentEl.empty();
@@ -366,14 +370,18 @@ export class DialogueModal extends Modal implements DialogueView {
 
   private setSpeaking(speaker: SpeakerId | null): void {
     if (!this.slots) return;
+    let counterSpeaking = false;
     for (const slot of this.slots) {
       const on = slot.spec.id === speaker;
       slot.root.toggleClass("is-speaking", on);
       slot.status.setText(on ? this.s.speaking : this.s.standby);
       if (on) {
         this.stageEl.style.setProperty("--aad-burst-color", slot.spec.theme.burstColor);
+        counterSpeaking = slot.role === "counter";
       }
     }
+    this.stageEl.toggleClass("is-speaking", speaker !== null);
+    this.stageEl.toggleClass("is-counter-speaking", counterSpeaking);
   }
 
   private setLevel(level: number): void {

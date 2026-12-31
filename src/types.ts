@@ -1,7 +1,11 @@
 export type SpeakerId = string;
 export type Speaker = SpeakerId;
 export type SlotRole = "lead" | "counter";
+/** Banter language codes the plugin offers. Keep in sync with `LANGUAGES` in lang.ts. */
 export type Lang = string;
+/** Language codes the plugin can pin. `"auto"` is a setting, not a banter language. */
+export type LangCode = "ja" | "en" | "zh-Hans" | "zh-Hant" | "fr" | "es" | "de";
+export type LanguageSetting = "auto" | LangCode;
 export type VendorId = string;
 
 export interface CharacterTheme {

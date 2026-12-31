@@ -6,5 +6,5 @@
 export function normalizeVaultPath(path: string): string {
   let p = path.replace(/[\\/]+/g, "/").replace(/^\/+|\/+$/g, "");
   if (p === "") p = "/";
-  return p.replace(/[  ]/g, " ").normalize("NFC");
+  return p.replace(/[\u00A0\u202F]/g, " ").normalize("NFC");
 }

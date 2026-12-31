@@ -1,14 +1,18 @@
-import { App, Notice, Platform, PluginSettingTab, Setting } from "obsidian";
+import { App, Notice, Platform, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import { charName, resolveLineup } from "./characters";
 import { GeminiClient } from "./gemini/client";
 import { toGeminiError } from "./gemini/errors";
-import { LANGUAGES } from "./lang";
+import { LANGUAGES, isSupportedLanguage } from "./lang";
 import { DEFAULT_MEMORY_FOLDER, normalizeMemoryFolder } from "./memory";
 import type AngelDevilPlugin from "./main";
 import { t, uiLang } from "./platform/obsidian/environment";
-import { type AadSettings, type AvatarStyle, DEFAULT_SETTINGS, VOICES, apiKeyHint, hasApiKey } from "./settings-model";
+import { type AvatarStyle, DEFAULT_SETTINGS, VOICES, apiKeyHint, hasApiKey } from "./settings-model";
 import type { RevealSpeed } from "./types";
 import { renderAvatarStylePicker } from "./ui/avatar-picker";
+
+function isRevealSpeed(value: string): value is RevealSpeed {
+  return value === "slow" || value === "normal" || value === "fast";
+}
 
 export class AadSettingTab extends PluginSettingTab {
   constructor(
@@ -18,76 +22,321 @@ export class AadSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
 
+  /**
+   * Declarative settings for Obsidian 1.13+. Older versions keep using display().
+   * Returning a non-empty array makes 1.13 skip display().
+   */
+  override getSettingDefinitions(): SettingDefinitionItem[] {
+    const s = this.plugin.settings;
+    const languageOptions: Record<string, string> = { auto: t.setLanguageAuto };
+    for (const l of LANGUAGES) languageOptions[l.code] = l.native;
+
+    const items: SettingDefinitionItem[] = [
+      {
+        name: t.setApiKey,
+        aliases: [t.setGetKey, t.setCheckKey, t.setApiKeySave, t.setApiKeyDelete],
+        render: (setting) => {
+          setting.setName(t.setApiKey);
+          this.renderApiKey(setting);
+        },
+      },
+      {
+        name: t.setModel,
+        desc: t.setModelDesc,
+        control: { type: "text", key: "textModel", placeholder: DEFAULT_SETTINGS.textModel },
+      },
+      {
+        name: t.setLanguage,
+        desc: t.setLanguageDesc,
+        control: { type: "dropdown", key: "language", options: languageOptions },
+      },
+      {
+        name: t.setRounds,
+        control: {
+          type: "dropdown",
+          key: "rounds",
+          options: { auto: t.setRoundsAuto, "2": t.setRounds2, "3": t.setRounds3 },
+        },
+      },
+      {
+        name: t.setAvatarStyle,
+        desc: t.setAvatarStyleDesc,
+        render: (setting) => {
+          setting.setName(t.setAvatarStyle).setDesc(t.setAvatarStyleDesc);
+          renderAvatarStylePicker(setting.settingEl, {
+            selected: s.avatarStyle,
+            lineup: resolveLineup(s.lineup),
+            labels: { symbol: t.setAvatarStyleSymbol, "illustration-a": t.setAvatarStyleIllustrationA },
+            characterLabel: (spec) => charName(spec, uiLang),
+            onSelect: (style: AvatarStyle) => {
+              s.avatarStyle = style;
+              void this.plugin.saveSettings();
+              this.refreshTab();
+            },
+          });
+        },
+      },
+      {
+        name: t.setAnimation,
+        desc: t.setAnimationDesc,
+        control: { type: "toggle", key: "animation" },
+      },
+      {
+        name: t.setSpeed,
+        control: {
+          type: "dropdown",
+          key: "revealSpeed",
+          options: { slow: t.setSpeedSlow, normal: t.setSpeedNormal, fast: t.setSpeedFast },
+        },
+      },
+      {
+        name: t.setHeading,
+        desc: t.setHeadingDesc,
+        control: { type: "text", key: "headingTemplate" },
+      },
+      {
+        name: t.setRibbon,
+        control: { type: "toggle", key: "showRibbon" },
+      },
+      {
+        name: t.setStatusBar,
+        control: { type: "toggle", key: "showStatusBar" },
+        visible: () => !Platform.isMobile,
+      },
+      {
+        name: t.setReply,
+        desc: t.setReplyDesc,
+        control: { type: "toggle", key: "reply.enabled" },
+      },
+      {
+        name: t.setMaxChars,
+        desc: t.setMaxCharsDesc,
+        control: {
+          type: "number",
+          key: "maxInputChars",
+          min: 500,
+          validate: (value) => (Number.isFinite(value) && value >= 500 ? undefined : t.setMaxCharsDesc),
+        },
+      },
+      {
+        type: "group",
+        heading: t.setMemoryHeading,
+        items: [
+          {
+            name: t.setMemoryEnabled,
+            desc: t.setMemoryEnabledDesc,
+            control: { type: "toggle", key: "memory.enabled" },
+          },
+          {
+            name: t.setMemoryFolder,
+            desc: t.setMemoryFolderDesc,
+            visible: () => this.plugin.settings.memory.enabled,
+            control: {
+              type: "text",
+              key: "memory.folder",
+              placeholder: DEFAULT_MEMORY_FOLDER,
+              validate: (value) => {
+                const folder = value.trim() ? normalizeMemoryFolder(value) : DEFAULT_MEMORY_FOLDER;
+                return folder ? undefined : t.setMemoryFolderInvalid;
+              },
+            },
+          },
+        ],
+      },
+      {
+        type: "group",
+        heading: t.setTtsHeading,
+        items: [
+          {
+            name: t.setTtsEnabled,
+            desc: t.setTtsEnabledDesc,
+            control: { type: "toggle", key: "tts.enabled" },
+          },
+          {
+            name: t.setTtsModel,
+            visible: () => this.plugin.settings.tts.enabled,
+            control: { type: "text", key: "tts.model", placeholder: DEFAULT_SETTINGS.tts.model },
+          },
+          {
+            name: t.setTtsConfirm,
+            desc: t.setTtsConfirmDesc,
+            visible: () => this.plugin.settings.tts.enabled,
+            control: { type: "toggle", key: "tts.confirmEveryTime" },
+          },
+          {
+            name: t.setTtsAutoplay,
+            desc: t.setTtsAutoplayDesc,
+            visible: () => this.plugin.settings.tts.enabled,
+            control: { type: "toggle", key: "tts.autoplay" },
+          },
+          {
+            name: t.setTtsSpeedJa,
+            visible: () => this.plugin.settings.tts.enabled,
+            control: { type: "slider", key: "tts.speed.ja", min: 0.8, max: 2.0, step: 0.05 },
+          },
+          {
+            name: t.setTtsSpeedEn,
+            visible: () => this.plugin.settings.tts.enabled,
+            control: { type: "slider", key: "tts.speed.en", min: 0.8, max: 2.0, step: 0.05 },
+          },
+          ...resolveLineup(s.lineup).flatMap((spec) => {
+            const name = charName(spec, uiLang);
+            const voiceOptions: Record<string, string> = {};
+            for (const v of VOICES) voiceOptions[v] = v;
+            const currentVoice = s.tts.voices[spec.id] ?? spec.defaultVoice;
+            if (!VOICES.includes(currentVoice as (typeof VOICES)[number])) voiceOptions[currentVoice] = currentVoice;
+            return [
+              {
+                name: t.setTtsVoice(name),
+                visible: () => this.plugin.settings.tts.enabled,
+                control: { type: "dropdown" as const, key: `tts.voices.${spec.id}`, options: voiceOptions },
+              },
+              {
+                name: t.setTtsStyle(name),
+                desc: t.setTtsStyleDesc,
+                visible: () => this.plugin.settings.tts.enabled,
+                control: { type: "text" as const, key: `tts.styles.${spec.id}` },
+              },
+            ];
+          }),
+        ],
+      },
+    ];
+    return items;
+  }
+
+  override getControlValue(key: string): unknown {
+    const s = this.plugin.settings;
+    switch (key) {
+      case "textModel":
+        return s.textModel;
+      case "language":
+        return s.language;
+      case "rounds":
+        return String(s.rounds);
+      case "animation":
+        return s.animation;
+      case "revealSpeed":
+        return s.revealSpeed;
+      case "headingTemplate":
+        return s.headingTemplate;
+      case "showRibbon":
+        return s.showRibbon;
+      case "showStatusBar":
+        return s.showStatusBar;
+      case "reply.enabled":
+        return s.reply.enabled;
+      case "maxInputChars":
+        return s.maxInputChars;
+      case "memory.enabled":
+        return s.memory.enabled;
+      case "memory.folder":
+        return s.memory.folder;
+      case "tts.enabled":
+        return s.tts.enabled;
+      case "tts.model":
+        return s.tts.model;
+      case "tts.confirmEveryTime":
+        return s.tts.confirmEveryTime;
+      case "tts.autoplay":
+        return s.tts.autoplay;
+      case "tts.speed.ja":
+        return s.tts.speed.ja ?? DEFAULT_SETTINGS.tts.speed.ja;
+      case "tts.speed.en":
+        return s.tts.speed.en ?? DEFAULT_SETTINGS.tts.speed.en;
+      default: {
+        const voice = key.startsWith("tts.voices.") ? key.slice("tts.voices.".length) : "";
+        if (voice) return s.tts.voices[voice] ?? "";
+        const style = key.startsWith("tts.styles.") ? key.slice("tts.styles.".length) : "";
+        if (style) return s.tts.styles[style] ?? "";
+        return undefined;
+      }
+    }
+  }
+
+  override async setControlValue(key: string, value: unknown): Promise<void> {
+    const s = this.plugin.settings;
+    switch (key) {
+      case "textModel":
+        if (typeof value === "string") s.textModel = value.trim() || DEFAULT_SETTINGS.textModel;
+        break;
+      case "language":
+        if (value === "auto" || isSupportedLanguage(value)) s.language = value;
+        break;
+      case "rounds":
+        s.rounds = value === "2" ? 2 : value === "3" ? 3 : "auto";
+        break;
+      case "animation":
+        if (typeof value === "boolean") s.animation = value;
+        break;
+      case "revealSpeed":
+        if (typeof value === "string" && isRevealSpeed(value)) s.revealSpeed = value;
+        break;
+      case "headingTemplate":
+        if (typeof value === "string") s.headingTemplate = value;
+        break;
+      case "showRibbon":
+        if (typeof value === "boolean") s.showRibbon = value;
+        break;
+      case "showStatusBar":
+        if (typeof value === "boolean") s.showStatusBar = value;
+        break;
+      case "reply.enabled":
+        if (typeof value === "boolean") s.reply.enabled = value;
+        break;
+      case "maxInputChars":
+        if (typeof value === "number" && Number.isFinite(value) && value >= 500) s.maxInputChars = Math.floor(value);
+        break;
+      case "memory.enabled":
+        if (typeof value === "boolean") s.memory.enabled = value;
+        break;
+      case "memory.folder":
+        if (typeof value === "string") {
+          const folder = value.trim() ? normalizeMemoryFolder(value) : DEFAULT_MEMORY_FOLDER;
+          if (folder) s.memory.folder = folder;
+        }
+        break;
+      case "tts.enabled":
+        if (typeof value === "boolean") s.tts.enabled = value;
+        break;
+      case "tts.model":
+        if (typeof value === "string") s.tts.model = value.trim() || DEFAULT_SETTINGS.tts.model;
+        break;
+      case "tts.confirmEveryTime":
+        if (typeof value === "boolean") s.tts.confirmEveryTime = value;
+        break;
+      case "tts.autoplay":
+        if (typeof value === "boolean") s.tts.autoplay = value;
+        break;
+      case "tts.speed.ja":
+        if (typeof value === "number") s.tts.speed.ja = value;
+        break;
+      case "tts.speed.en":
+        if (typeof value === "number") s.tts.speed.en = value;
+        break;
+      default: {
+        if (typeof value !== "string") break;
+        if (key.startsWith("tts.voices.")) s.tts.voices[key.slice("tts.voices.".length)] = value;
+        else if (key.startsWith("tts.styles.")) {
+          const id = key.slice("tts.styles.".length);
+          const spec = resolveLineup(s.lineup).find((c) => c.id === id);
+          s.tts.styles[id] = value.trim() || spec?.defaultStyle || value;
+        }
+      }
+    }
+    await this.plugin.saveSettings();
+    if (key === "showRibbon" || key === "showStatusBar") this.plugin.refreshLaunchers();
+    if (key === "tts.enabled") this.plugin.attachHeaderActions();
+    if (key === "memory.enabled" || key === "tts.enabled") this.refreshTab();
+  }
+
   override display(): void {
     const { containerEl } = this;
     const s = this.plugin.settings;
     containerEl.empty();
 
-    // The saved key is never put back into the input (it would be readable from the DOM).
-    // The field is only for entering a new key; "Save" stores it and clears the field.
-    const keys = this.plugin.keys;
-    const saved = hasApiKey(keys.get());
-    // The row keeps only the name so the input and buttons have room;
-    // status and the short explanation go in a note right below it.
     const keySetting = new Setting(containerEl).setName(t.setApiKey);
-    keySetting.settingEl.addClass("aad-key-setting");
-    const keyActions = containerEl.createDiv({ cls: "aad-key-actions" });
-    const keyNote = containerEl.createDiv({ cls: "aad-key-note setting-item-description" });
-    keyNote.createDiv({
-      cls: "aad-key-status",
-      text: saved ? t.setApiKeySaved(apiKeyHint(keys.get())) : t.setApiKeyNotSaved,
-    });
-    const keyInfo = keyNote.createDiv();
-    keyInfo.createEl("a", { text: t.setGetKey, href: "https://aistudio.google.com/apikey" });
-    keyInfo.appendText(` · ${t.setApiKeyDesc} · `);
-    keyInfo.appendText(keys.secure ? t.setApiKeyStoredSecret : t.setApiKeyStoredPlain);
-    let input: HTMLInputElement | null = null;
-    const saveKey = async () => {
-      const value = input?.value.trim() ?? "";
-      if (!value) {
-        new Notice(t.setApiKeyEmpty);
-        return;
-      }
-      await keys.set(value);
-      if (input) input.value = "";
-      new Notice(t.setApiKeySavedNotice);
-      this.display();
-    };
-    keySetting.addText((text) => {
-      input = text.inputEl;
-      text.inputEl.type = "password";
-      text.inputEl.autocomplete = "off";
-      text.inputEl.spellcheck = false;
-      text.setPlaceholder(saved ? t.setApiKeyPlaceholderReplace : "AIza…");
-      text.inputEl.addEventListener("keydown", (evt) => {
-        if (evt.key === "Enter") {
-          evt.preventDefault();
-          void saveKey();
-        }
-      });
-    });
-    const saveButton = keyActions.createEl("button", { text: t.setApiKeySave, cls: "mod-cta" });
-    saveButton.addEventListener("click", () => void saveKey());
-    if (saved) {
-      const checkButton = keyActions.createEl("button", { text: t.setCheckKey });
-      checkButton.addEventListener("click", async () => {
-        checkButton.disabled = true;
-        try {
-          await new GeminiClient(this.plugin.http, () => keys.get()).listModels();
-          new Notice(t.setCheckOk);
-        } catch (e) {
-          new Notice(t[`err_${toGeminiError(e).kind}`]);
-        } finally {
-          checkButton.disabled = false;
-        }
-      });
-      const deleteButton = keyActions.createEl("button", { text: t.setApiKeyDelete, cls: "mod-warning" });
-      deleteButton.addEventListener("click", async () => {
-        await keys.clear();
-        new Notice(t.setApiKeyDeletedNotice);
-        this.display();
-      });
-    }
+    this.renderApiKey(keySetting);
 
     new Setting(containerEl)
       .setName(t.setModel)
@@ -106,7 +355,7 @@ export class AadSettingTab extends PluginSettingTab {
       d.addOption("auto", t.setLanguageAuto);
       for (const l of LANGUAGES) d.addOption(l.code, l.native);
       d.setValue(s.language).onChange(async (value) => {
-        s.language = value as AadSettings["language"];
+        if (value === "auto" || isSupportedLanguage(value)) s.language = value;
         await this.plugin.saveSettings();
       });
     });
@@ -152,7 +401,7 @@ export class AadSettingTab extends PluginSettingTab {
         .addOption("fast", t.setSpeedFast)
         .setValue(s.revealSpeed)
         .onChange(async (value) => {
-          s.revealSpeed = value as RevealSpeed;
+          if (isRevealSpeed(value)) s.revealSpeed = value;
           await this.plugin.saveSettings();
         }),
     );
@@ -213,6 +462,83 @@ export class AadSettingTab extends PluginSettingTab {
     this.displayTts(containerEl);
   }
 
+  /** 1.13+ re-reads definitions; older versions redraw the imperative tab. */
+  private refreshTab(): void {
+    const tab = this as PluginSettingTab & { update?: () => void };
+    if (typeof tab.update === "function") tab.update();
+    else this.display();
+  }
+
+  private renderApiKey(setting: Setting): void {
+    const keys = this.plugin.keys;
+    const saved = hasApiKey(keys.get());
+    setting.settingEl.addClass("aad-key-setting");
+    const keyActions = createDiv({ cls: "aad-key-actions" });
+    const keyNote = createDiv({ cls: "aad-key-note setting-item-description" });
+    setting.settingEl.after(keyActions, keyNote);
+    keyNote.createDiv({
+      cls: "aad-key-status",
+      text: saved ? t.setApiKeySaved(apiKeyHint(keys.get())) : t.setApiKeyNotSaved,
+    });
+    const keyInfo = keyNote.createDiv();
+    keyInfo.createEl("a", { text: t.setGetKey, href: "https://aistudio.google.com/apikey" });
+    keyInfo.appendText(` · ${t.setApiKeyDesc} · `);
+    keyInfo.appendText(keys.secure ? t.setApiKeyStoredSecret : t.setApiKeyStoredPlain);
+    let input: HTMLInputElement | null = null;
+    const saveKey = async () => {
+      const value = input?.value.trim() ?? "";
+      if (!value) {
+        new Notice(t.setApiKeyEmpty);
+        return;
+      }
+      await keys.set(value);
+      if (input) input.value = "";
+      new Notice(t.setApiKeySavedNotice);
+      this.refreshTab();
+    };
+    setting.addText((text) => {
+      input = text.inputEl;
+      text.inputEl.type = "password";
+      text.inputEl.autocomplete = "off";
+      text.inputEl.spellcheck = false;
+      text.setPlaceholder(saved ? t.setApiKeyPlaceholderReplace : "AIza…");
+      text.inputEl.addEventListener("keydown", (evt) => {
+        if (evt.key === "Enter") {
+          evt.preventDefault();
+          void saveKey();
+        }
+      });
+    });
+    const saveButton = keyActions.createEl("button", { text: t.setApiKeySave, cls: "mod-cta" });
+    saveButton.addEventListener("click", () => {
+      void saveKey();
+    });
+    if (saved) {
+      const checkButton = keyActions.createEl("button", { text: t.setCheckKey });
+      checkButton.addEventListener("click", () => {
+        void (async () => {
+          checkButton.disabled = true;
+          try {
+            await new GeminiClient(this.plugin.http, () => keys.get()).listModels();
+            new Notice(t.setCheckOk);
+          } catch (e) {
+            new Notice(t[`err_${toGeminiError(e).kind}`]);
+          } finally {
+            checkButton.disabled = false;
+          }
+        })();
+      });
+      const deleteButton = keyActions.createEl("button", { text: t.setApiKeyDelete, cls: "mod-warning" });
+      deleteButton.addEventListener("click", () => {
+        void (async () => {
+          await keys.clear();
+          new Notice(t.setApiKeyDeletedNotice);
+          this.refreshTab();
+        })();
+      });
+    }
+  }
+
   private displayMemory(containerEl: HTMLElement): void {
     const memory = this.plugin.settings.memory;
     new Setting(containerEl).setName(t.setMemoryHeading).setHeading();
@@ -235,18 +561,20 @@ export class AadSettingTab extends PluginSettingTab {
       .addText((text) => {
         text.setPlaceholder(DEFAULT_MEMORY_FOLDER).setValue(memory.folder);
         // Saved when the field loses focus, so half-typed paths are never used.
-        text.inputEl.addEventListener("blur", async () => {
-          const raw = text.getValue();
-          const folder = raw.trim() ? normalizeMemoryFolder(raw) : DEFAULT_MEMORY_FOLDER;
-          if (!folder) {
-            new Notice(t.setMemoryFolderInvalid);
-            text.setValue(memory.folder);
-            return;
-          }
-          text.setValue(folder);
-          if (folder === memory.folder) return;
-          memory.folder = folder;
-          await this.plugin.saveSettings();
+        text.inputEl.addEventListener("blur", () => {
+          void (async () => {
+            const raw = text.getValue();
+            const folder = raw.trim() ? normalizeMemoryFolder(raw) : DEFAULT_MEMORY_FOLDER;
+            if (!folder) {
+              new Notice(t.setMemoryFolderInvalid);
+              text.setValue(memory.folder);
+              return;
+            }
+            text.setValue(folder);
+            if (folder === memory.folder) return;
+            memory.folder = folder;
+            await this.plugin.saveSettings();
+          })();
         });
       });
   }
@@ -315,7 +643,6 @@ export class AadSettingTab extends PluginSettingTab {
       );
     }
 
-    // Voice and style for the two characters in the current lineup (names in Obsidian's UI language).
     for (const spec of resolveLineup(this.plugin.settings.lineup)) {
       const who = spec.id;
       const name = charName(spec, uiLang);

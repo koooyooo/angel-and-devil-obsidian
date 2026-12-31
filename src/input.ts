@@ -7,7 +7,7 @@ export const BLOCK_BEGIN = "%% angel-and-devil:begin %%";
 export const BLOCK_END = "%% angel-and-devil:end %%";
 export const MIN_INPUT_CHARS = 10;
 
-const FRONTMATTER = /^﻿?---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
+const FRONTMATTER = /^\uFEFF?---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 
 export function stripFrontmatter(text: string): string {
   return text.replace(FRONTMATTER, "");

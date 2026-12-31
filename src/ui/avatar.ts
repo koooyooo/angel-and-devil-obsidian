@@ -19,12 +19,6 @@ export function renderCharacterAvatar(
   }
   parent.classList.add("is-illustration");
   // The layer is larger than the clipping frame, so hop / tilt / loudness never uncover an edge.
-  const layer = document.createElement("div");
-  layer.className = "aad-symbol aad-illustration-layer";
-  const img = document.createElement("img");
-  img.className = "aad-illustration";
-  img.src = src;
-  img.alt = label;
-  layer.appendChild(img);
-  parent.appendChild(layer);
+  const layer = parent.createDiv({ cls: "aad-symbol aad-illustration-layer" });
+  layer.createEl("img", { cls: "aad-illustration", attr: { src, alt: label } });
 }

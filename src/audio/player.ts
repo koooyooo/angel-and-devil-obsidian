@@ -87,7 +87,7 @@ export class AudioPlayer {
   // --- internals ---
 
   private ensureAudio(): MediaWithPitch {
-    if (!this.audio) this.audio = new Audio() as MediaWithPitch;
+    if (!this.audio) this.audio = new Audio();
     return this.audio;
   }
 

@@ -6,7 +6,7 @@ import memoryRules from "../prompts/memory.md";
 import memoryWriteRules from "../prompts/memory-write.md";
 import replyRules from "../prompts/reply.md";
 import rules from "../prompts/rules.md";
-import type { CharacterSpec, Dialogue, DialogueMemory, Lang, Rounds, SpeakerId, Turn } from "../types";
+import type { CharacterSpec, Dialogue, DialogueMemory, Lang, LanguageSetting, Rounds, SpeakerId, Turn } from "../types";
 import type { GeminiClient, GenerateUsage } from "./client";
 import { GeminiError } from "./errors";
 import {
@@ -21,7 +21,7 @@ import {
 
 export interface GenerateInput {
   text: string;
-  language: "auto" | Lang;
+  language: LanguageSetting;
   rounds: Rounds;
   model: string;
   lineup?: readonly [CharacterSpec, CharacterSpec];

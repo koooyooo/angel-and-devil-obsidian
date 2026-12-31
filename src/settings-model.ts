@@ -6,7 +6,7 @@ import { ALL_CHARACTERS, DEFAULT_LINEUP } from "./characters";
 import { DEFAULT_HEADING_TEMPLATE, LEGACY_HEADING_TEMPLATES } from "./format";
 import { isSupportedLanguage } from "./lang";
 import { DEFAULT_MEMORY_FOLDER, normalizeMemoryFolder } from "./memory";
-import type { Lang, RevealSpeed, Rounds, SpeakerId, VendorId } from "./types";
+import type { Lang, LanguageSetting, RevealSpeed, Rounds, SpeakerId, VendorId } from "./types";
 
 /** How the modal draws the characters. "symbol" is the current object-style mark. */
 export type AvatarStyle = "symbol" | "illustration-a";
@@ -20,7 +20,7 @@ export interface AadSettings {
   apiKey: string;
   textVendor: VendorId;
   textModel: string;
-  language: "auto" | Lang;
+  language: LanguageSetting;
   rounds: Rounds;
   /** Two-slot character lineup `[leadId, counterId]`. Defaults to `["angel", "devil"]`. */
   lineup: [SpeakerId, SpeakerId];

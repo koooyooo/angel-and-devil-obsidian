@@ -4,7 +4,7 @@ import { fr } from "./locales/fr";
 import { zhHans } from "./locales/zh-Hans";
 import { zhHant } from "./locales/zh-Hant";
 import type { NoteKind } from "./memory";
-import type { Lang } from "./types";
+import type { Lang, LanguageSetting } from "./types";
 
 const ja = {
   pluginName: "天使と悪魔",
@@ -328,6 +328,6 @@ export function stringsFor(lang: Lang): Strings {
  * known after generation, so the screens stay in the app's UI language (`uiLanguage`) while the banter
  * follows the note.
  */
-export function runtimeLanguage(setting: "auto" | Lang, uiLanguage: Lang): Lang {
+export function runtimeLanguage(setting: LanguageSetting, uiLanguage: Lang): Lang {
   return setting === "auto" ? uiLanguage : setting;
 }

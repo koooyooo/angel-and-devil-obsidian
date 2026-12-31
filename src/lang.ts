@@ -1,4 +1,4 @@
-import type { Lang } from "./types";
+import type { Lang, LangCode } from "./types";
 
 /**
  * Banter languages the plugin offers. The model identifies the note's language itself ("auto") and reports
@@ -14,10 +14,10 @@ export const LANGUAGES = [
   { code: "de", name: "German", native: "Deutsch" },
 ] as const;
 
-export const LANGUAGE_CODES: readonly Lang[] = LANGUAGES.map((l) => l.code);
+export const LANGUAGE_CODES: readonly LangCode[] = LANGUAGES.map((l) => l.code);
 
-export function isSupportedLanguage(value: unknown): value is Lang {
-  return typeof value === "string" && LANGUAGE_CODES.includes(value);
+export function isSupportedLanguage(value: unknown): value is LangCode {
+  return typeof value === "string" && LANGUAGE_CODES.some((code) => code === value);
 }
 
 /** English name used in prompts, e.g. "Simplified Chinese". Unknown codes are returned as is. */

@@ -8,7 +8,8 @@
   --aad-devil: #ff4f9a;
   --aad-devil-deep: #d6006f;
   --aad-devil-soft: #ffd6e8;
-  --aad-chamfer: polygon(40px 0, 100% 0, 100% calc(100% - 40px), calc(100% - 40px) 100%, 0 100%, 0 40px);
+  --aad-cut: 40px;
+  --aad-cut-inner: 37px;
   --aad-burst-color: rgba(255, 201, 60, 0.2);
 }
 
@@ -38,13 +39,21 @@
   position: absolute;
   inset: 12px -12px -12px 12px;
   background: var(--aad-angel);
-  clip-path: var(--aad-chamfer);
+  --aad-cut: 40px;
+  -webkit-mask-image:
+    linear-gradient(135deg, transparent calc(var(--aad-cut) * 0.707), #000 0),
+    linear-gradient(-45deg, transparent calc(var(--aad-cut) * 0.707), #000 0);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(135deg, transparent calc(var(--aad-cut) * 0.707), #000 0),
+    linear-gradient(-45deg, transparent calc(var(--aad-cut) * 0.707), #000 0);
+  mask-composite: intersect;
   pointer-events: none;
 }
 
 /* Hide everything Obsidian puts in the modal besides our content (built-in close button, title/header). */
 .modal.aad-modal > :not(.modal-content) {
-  display: none !important;
+  display: none;
 }
 
 /* Small, always-visible close button (about the size of a macOS window button).
@@ -103,7 +112,15 @@
   padding: 5px;
   box-sizing: border-box;
   background: #fff;
-  clip-path: var(--aad-chamfer);
+  --aad-cut: 40px;
+  -webkit-mask-image:
+    linear-gradient(135deg, transparent calc(var(--aad-cut) * 0.707), #000 0),
+    linear-gradient(-45deg, transparent calc(var(--aad-cut) * 0.707), #000 0);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(135deg, transparent calc(var(--aad-cut) * 0.707), #000 0),
+    linear-gradient(-45deg, transparent calc(var(--aad-cut) * 0.707), #000 0);
+  mask-composite: intersect;
 }
 
 .aad-panel {
@@ -117,7 +134,15 @@
   background-color: var(--aad-ink);
   background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.3px, transparent 1.8px);
   background-size: 12px 12px;
-  clip-path: polygon(37px 0, 100% 0, 100% calc(100% - 37px), calc(100% - 37px) 100%, 0 100%, 0 37px);
+  --aad-cut: var(--aad-cut-inner);
+  -webkit-mask-image:
+    linear-gradient(135deg, transparent calc(var(--aad-cut) * 0.707), #000 0),
+    linear-gradient(-45deg, transparent calc(var(--aad-cut) * 0.707), #000 0);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(135deg, transparent calc(var(--aad-cut) * 0.707), #000 0),
+    linear-gradient(-45deg, transparent calc(var(--aad-cut) * 0.707), #000 0);
+  mask-composite: intersect;
 }
 
 .aad-header {
@@ -178,8 +203,6 @@
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: repeating-conic-gradient(from 0deg, var(--aad-burst-color) 0deg 5deg, transparent 5deg 13deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 8%, #000 20%, transparent 56%);
-  mask-image: radial-gradient(circle, transparent 8%, #000 20%, transparent 56%);
   -webkit-mask-image: radial-gradient(circle min(46cqw, 540px), transparent 8%, #000 22%, transparent 100%);
   mask-image: radial-gradient(circle min(46cqw, 540px), transparent 8%, #000 22%, transparent 100%);
   pointer-events: none;
@@ -187,11 +210,10 @@
   transition: opacity 0.3s, left 0.4s;
   animation: aad-burst 28s linear infinite;
 }
-.aad-stage:has(.aad-char.is-speaking) .aad-burst {
+.aad-stage.is-speaking .aad-burst {
   opacity: 1;
 }
-.aad-stage:has(.aad-char.is-counter.is-speaking) .aad-burst,
-.aad-stage:has(.aad-char.is-devil.is-speaking) .aad-burst {
+.aad-stage.is-counter-speaking .aad-burst {
   left: 86%;
   --aad-burst-color: rgba(255, 79, 154, 0.24);
 }
@@ -735,7 +757,8 @@
 }
 .aad-mobile .modal-content,
 .aad-mobile .aad-panel {
-  clip-path: none;
+  -webkit-mask: none;
+  mask: none;
 }
 .modal.aad-modal.aad-mobile::before {
   display: none;
@@ -771,8 +794,7 @@
   top: 12%;
   left: 25%;
 }
-.aad-mobile .aad-stage:has(.aad-char.is-counter.is-speaking) .aad-burst,
-.aad-mobile .aad-stage:has(.aad-char.is-devil.is-speaking) .aad-burst {
+.aad-mobile .aad-stage.is-counter-speaking .aad-burst {
   left: 75%;
 }
 .aad-mobile .aad-bubble {
@@ -803,18 +825,28 @@
 
 /* ---------- Reduced motion (F-4.7) ---------- */
 
-.aad-no-motion *,
-.aad-no-motion *::before,
-.aad-no-motion *::after {
-  animation: none !important;
-  transition: none !important;
+.modal.modal.modal.modal.modal.aad-modal.aad-no-motion,
+.modal.modal.modal.modal.modal.aad-modal.aad-no-motion *,
+.modal.modal.modal.modal.modal.aad-modal.aad-no-motion *::before,
+.modal.modal.modal.modal.modal.aad-modal.aad-no-motion *::after {
+  animation-name: none;
+  animation-duration: 0s;
+  animation-delay: 0s;
+  transition-property: none;
+  transition-duration: 0s;
+  transition-delay: 0s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .aad-modal *,
-  .aad-modal *::before,
-  .aad-modal *::after {
-    animation: none !important;
-    transition: none !important;
+  .modal.modal.modal.modal.modal.aad-modal,
+  .modal.modal.modal.modal.modal.aad-modal *,
+  .modal.modal.modal.modal.modal.aad-modal *::before,
+  .modal.modal.modal.modal.modal.aad-modal *::after {
+    animation-name: none;
+    animation-duration: 0s;
+    animation-delay: 0s;
+    transition-property: none;
+    transition-duration: 0s;
+    transition-delay: 0s;
   }
 }
 

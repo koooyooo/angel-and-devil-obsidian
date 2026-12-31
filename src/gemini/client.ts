@@ -84,14 +84,14 @@ export class GeminiClient {
       );
 
     // HttpClient has no timeout or abort (requestUrl has neither); stop waiting after the limit (design doc §5.5).
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: number | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new GeminiError("timeout")), timeoutMs);
+      timer = window.setTimeout(() => reject(new GeminiError("timeout")), timeoutMs);
     });
     try {
       return await Promise.race([call, timeout]);
     } finally {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
     }
   }
 }

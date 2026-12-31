@@ -37,9 +37,12 @@ export function resolveLineup(
   lineupIds?: readonly SpeakerId[],
   registry: Readonly<Record<string, CharacterSpec>> = BUILTIN_CHARACTERS,
 ): [CharacterSpec, CharacterSpec] {
-  if (!Array.isArray(lineupIds) || lineupIds.length < 2) return [ANGEL_SPEC, DEVIL_SPEC];
-  const lead = registry[lineupIds[0]];
-  const counter = registry[lineupIds[1]];
+  if (!lineupIds || lineupIds.length < 2) return [ANGEL_SPEC, DEVIL_SPEC];
+  const leadId = lineupIds[0];
+  const counterId = lineupIds[1];
+  if (typeof leadId !== "string" || typeof counterId !== "string") return [ANGEL_SPEC, DEVIL_SPEC];
+  const lead = registry[leadId];
+  const counter = registry[counterId];
   if (!lead || !counter || lead.id === counter.id) return [ANGEL_SPEC, DEVIL_SPEC];
   return [lead, counter];
 }

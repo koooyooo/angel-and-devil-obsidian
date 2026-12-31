@@ -6,6 +6,7 @@ import type { Strings } from "../i18n";
 import { REPLY_MAX_CHARS, normalizeReply } from "../input";
 import type { CharacterSpec, Dialogue, SlotRole, SpeakerId, Turn } from "../types";
 import { revealDelay, scrollTopToReveal } from "./bubbles";
+import { renderCharacterAvatar } from "./avatar";
 import { loadingTips } from "./loading-tips";
 import type { AudioState, DialogueView, LoadingStep, ModalHandlers, ModalOptions, RevealMode } from "./types";
 
@@ -357,7 +358,7 @@ export class DialogueModal extends Modal implements DialogueView {
     const root = createDiv({ cls: `aad-char is-${role} is-${spec.id}` });
     this.applyThemeVars(root, spec);
     const frame = root.createDiv({ cls: "aad-char-frame" });
-    spec.renderAvatar(frame, label);
+    renderCharacterAvatar(frame, spec, label, this.options.avatarStyle);
     root.createDiv({ cls: "aad-char-name", text: label });
     const status = root.createDiv({ cls: "aad-char-status", text: this.s.standby });
     return { spec, role, root, status };

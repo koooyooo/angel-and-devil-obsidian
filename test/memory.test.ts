@@ -228,6 +228,12 @@ describe("memory in the request", () => {
     expect(prompt).not.toContain("{{");
   });
 
+  it("asks for diary memos in each character's speaking style", () => {
+    const write = buildMemoryWriteSystemPrompt(DEFAULT_LINEUP);
+    expect(write).toContain("in that character's own speaking style");
+    expect(write).toContain("Do not write both memos as the same third-person report");
+  });
+
   it("asks for an inner voice in parentheses, and in the banter a rare slip", () => {
     const write = buildMemoryWriteSystemPrompt(DEFAULT_LINEUP);
     expect(write).toContain("**Inner voice**");

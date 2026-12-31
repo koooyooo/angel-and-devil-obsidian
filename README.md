@@ -69,7 +69,7 @@ By default, **Remember banters** and **Enable read aloud** are off to limit Gemi
 
 - **Remember banters** — after every banter (saving is not needed), both characters leave a memo and rewrite their overall impression of you. Later banters build on them and avoid repeating a point. Memory adds no extra Gemini calls; the memos come back with the banter itself. Another banter on the same note on the same day (for example **Again**) replaces that day's record. Everything is kept as ordinary notes in a vault folder (default `_angel_and_devil/`, configurable):
   - `history.md`: one line per note and day, with a link to the note.
-  - `angel_memo_diary.md` / `devil_memo_diary.md`: each character's memos about diary notes (what happened, what they said, what to check next); only the latest 10 are kept. Edit or delete them freely.
+  - `angel_memo_diary.md` / `devil_memo_diary.md`: each character's memos about diary notes (what happened, what they said, what to check next), written in that character's own voice; only the latest 10 are kept. Edit or delete them freely.
   - `angel_memo_content.md` / `devil_memo_content.md`: the same for other notes — articles, book notes, ideas (what the note was about, what it shows about your interests, what they said); the latest 10.
   - `angel_impression.md` / `devil_impression.md`: each character's overall impression of you, built from both kinds of notes in two aspects tagged `[Life]` (life & habits) and `[Mind]` (interests & thinking) and rewritten after every banter; the latest 3 versions are kept and the bottom one is used. Edit it to correct them (for example, "the empty task section is just my template").
 

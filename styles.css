@@ -240,6 +240,53 @@
   height: 100%;
   overflow: visible;
 }
+.aad-illustration {
+  position: absolute;
+  left: var(--aad-illustration-bleed);
+  top: var(--aad-illustration-bleed);
+  display: block;
+  width: calc(100% - 2 * var(--aad-illustration-bleed));
+  height: auto;
+}
+/* Illustration A already has its own background, so drop the symbol card chrome.
+   The close-up fills the square frame. Extra cloth below the frame covers the hop,
+   and the moving layer uses the same background color at the remaining edges. */
+.aad-char .aad-char-frame.is-illustration {
+  --aad-illustration-bleed: 16px;
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: none;
+  border-radius: 12px;
+  background-color: transparent;
+  background-image: none;
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+.aad-char-frame.is-illustration .aad-illustration-layer {
+  position: absolute;
+  inset: calc(-1 * var(--aad-illustration-bleed));
+  width: auto;
+  height: auto;
+}
+.aad-char.is-angel .aad-char-frame.is-illustration,
+.aad-char.is-angel .aad-illustration-layer {
+  background-color: #f9c21f;
+}
+.aad-char.is-devil .aad-char-frame.is-illustration,
+.aad-char.is-devil .aad-illustration-layer {
+  background-color: #c5123f;
+}
+.aad-char.is-angel .aad-char-frame.is-illustration,
+.aad-char.is-lead .aad-char-frame.is-illustration {
+  transform: rotate(-2deg);
+}
+.aad-char.is-devil .aad-char-frame.is-illustration,
+.aad-char.is-counter .aad-char-frame.is-illustration {
+  transform: rotate(2deg);
+}
+.aad-stage.is-audio .aad-char.is-speaking .aad-char-frame.is-illustration {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), 0 0 calc(var(--aad-level, 0) * 36px) rgba(255, 255, 255, 0.55);
+}
 .aad-char.is-speaking .aad-symbol {
   animation: aad-hop 0.8s ease-in-out infinite;
 }
@@ -832,11 +879,91 @@
 
 /* ---------- Settings: API key note (below the key row) ---------- */
 
+.setting-item.aad-key-setting .setting-item-control {
+  flex: 1 1 16em;
+}
+
+.setting-item.aad-key-setting .setting-item-control input {
+  width: 100%;
+}
+
+.aad-key-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -0.15em 0 0.45em;
+}
+
 .aad-key-note {
-  margin-top: -0.5em;
+  margin-top: 0;
   padding-bottom: 0.75em;
 }
 
 .aad-key-note .aad-key-status {
   margin-bottom: 0.2em;
+}
+
+/* ---------- Settings: character art preview ---------- */
+
+.aad-avatar-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0.15em 0 1em;
+}
+
+/* Obsidian sets every button to the input height, which would clip the preview cards. */
+button.aad-avatar-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: auto;
+  min-width: 168px;
+  padding: 10px 12px 8px;
+  overflow: visible;
+  white-space: normal;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: var(--background-secondary);
+  box-shadow: none;
+  color: var(--text-normal);
+  cursor: pointer;
+}
+
+button.aad-avatar-option:hover {
+  border-color: var(--interactive-accent);
+}
+
+button.aad-avatar-option.is-selected {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+button.aad-avatar-option:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+
+.aad-avatar-preview {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+}
+
+.aad-avatar-preview .aad-char-frame {
+  width: 72px;
+  filter: none;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.aad-avatar-preview .aad-char .aad-char-frame.is-illustration {
+  --aad-illustration-bleed: 6px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+}
+
+.aad-avatar-option-name {
+  font-size: var(--font-ui-small);
 }

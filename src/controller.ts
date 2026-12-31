@@ -188,6 +188,7 @@ export class DialogueController {
       },
       {
         animation: this.settings.animation,
+        avatarStyle: this.settings.avatarStyle,
         revealSpeed: this.settings.revealSpeed,
         tts: this.settings.tts.enabled,
         reply: this.settings.reply.enabled,

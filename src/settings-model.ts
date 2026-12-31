@@ -8,6 +8,9 @@ import { isSupportedLanguage } from "./lang";
 import { DEFAULT_MEMORY_FOLDER, normalizeMemoryFolder } from "./memory";
 import type { Lang, RevealSpeed, Rounds, SpeakerId, VendorId } from "./types";
 
+/** How the modal draws the characters. "symbol" is the current object-style mark. */
+export type AvatarStyle = "symbol" | "illustration-a";
+
 export const CURRENT_SCHEMA_VERSION = 1;
 
 export interface AadSettings {
@@ -21,6 +24,8 @@ export interface AadSettings {
   rounds: Rounds;
   /** Two-slot character lineup `[leadId, counterId]`. Defaults to `["angel", "devil"]`. */
   lineup: [SpeakerId, SpeakerId];
+  /** Card art in the modal. Defaults to the symbol marks. */
+  avatarStyle: AvatarStyle;
   animation: boolean;
   revealSpeed: RevealSpeed;
   headingTemplate: string;
@@ -72,6 +77,7 @@ export const DEFAULT_SETTINGS: AadSettings = {
   language: "auto",
   rounds: "auto",
   lineup: [DEFAULT_LINEUP[0].id, DEFAULT_LINEUP[1].id],
+  avatarStyle: "symbol",
   animation: true,
   revealSpeed: "normal",
   headingTemplate: DEFAULT_HEADING_TEMPLATE,
@@ -147,6 +153,7 @@ export function mergeSettings(saved: unknown): AadSettings {
         ? DEFAULT_SETTINGS.headingTemplate
         : s.headingTemplate,
     lineup,
+    avatarStyle: s.avatarStyle === "illustration-a" ? "illustration-a" : DEFAULT_SETTINGS.avatarStyle,
     tts: {
       ...d,
       ...tts,

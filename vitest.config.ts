@@ -4,10 +4,13 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   plugins: [
     {
-      // Mirror esbuild's `.md: text` loader so prompt files import as strings.
+      // Mirror esbuild's `.md: text` and `.jpg: dataurl` loaders.
       name: "md-as-text",
       transform(code, id) {
         if (id.endsWith(".md")) return { code: `export default ${JSON.stringify(code)};`, map: null };
+      },
+      load(id) {
+        if (id.endsWith(".jpg")) return `export default ${JSON.stringify(id)};`;
       },
     },
   ],

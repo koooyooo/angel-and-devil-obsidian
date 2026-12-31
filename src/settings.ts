@@ -6,8 +6,9 @@ import { LANGUAGES } from "./lang";
 import { DEFAULT_MEMORY_FOLDER, normalizeMemoryFolder } from "./memory";
 import type AngelDevilPlugin from "./main";
 import { t, uiLang } from "./platform/obsidian/environment";
-import { type AadSettings, DEFAULT_SETTINGS, VOICES, apiKeyHint, hasApiKey } from "./settings-model";
+import { type AadSettings, type AvatarStyle, DEFAULT_SETTINGS, VOICES, apiKeyHint, hasApiKey } from "./settings-model";
 import type { RevealSpeed } from "./types";
+import { renderAvatarStylePicker } from "./ui/avatar-picker";
 
 export class AadSettingTab extends PluginSettingTab {
   constructor(
@@ -29,6 +30,8 @@ export class AadSettingTab extends PluginSettingTab {
     // The row keeps only the name so the input and buttons have room;
     // status and the short explanation go in a note right below it.
     const keySetting = new Setting(containerEl).setName(t.setApiKey);
+    keySetting.settingEl.addClass("aad-key-setting");
+    const keyActions = containerEl.createDiv({ cls: "aad-key-actions" });
     const keyNote = containerEl.createDiv({ cls: "aad-key-note setting-item-description" });
     keyNote.createDiv({
       cls: "aad-key-status",
@@ -50,46 +53,40 @@ export class AadSettingTab extends PluginSettingTab {
       new Notice(t.setApiKeySavedNotice);
       this.display();
     };
-    keySetting
-      .addText((text) => {
-        input = text.inputEl;
-        text.inputEl.type = "password";
-        text.inputEl.autocomplete = "off";
-        text.inputEl.spellcheck = false;
-        text.setPlaceholder(saved ? t.setApiKeyPlaceholderReplace : "AIza…");
-        text.inputEl.addEventListener("keydown", (evt) => {
-          if (evt.key === "Enter") {
-            evt.preventDefault();
-            void saveKey();
-          }
-        });
-      })
-      .addButton((button) => button.setButtonText(t.setApiKeySave).setCta().onClick(() => void saveKey()));
+    keySetting.addText((text) => {
+      input = text.inputEl;
+      text.inputEl.type = "password";
+      text.inputEl.autocomplete = "off";
+      text.inputEl.spellcheck = false;
+      text.setPlaceholder(saved ? t.setApiKeyPlaceholderReplace : "AIza…");
+      text.inputEl.addEventListener("keydown", (evt) => {
+        if (evt.key === "Enter") {
+          evt.preventDefault();
+          void saveKey();
+        }
+      });
+    });
+    const saveButton = keyActions.createEl("button", { text: t.setApiKeySave, cls: "mod-cta" });
+    saveButton.addEventListener("click", () => void saveKey());
     if (saved) {
-      keySetting
-        .addButton((button) =>
-          button.setButtonText(t.setCheckKey).onClick(async () => {
-            button.setDisabled(true);
-            try {
-              await new GeminiClient(this.plugin.http, () => keys.get()).listModels();
-              new Notice(t.setCheckOk);
-            } catch (e) {
-              new Notice(t[`err_${toGeminiError(e).kind}`]);
-            } finally {
-              button.setDisabled(false);
-            }
-          }),
-        )
-        .addButton((button) =>
-          button
-            .setButtonText(t.setApiKeyDelete)
-            .setWarning()
-            .onClick(async () => {
-              await keys.clear();
-              new Notice(t.setApiKeyDeletedNotice);
-              this.display();
-            }),
-        );
+      const checkButton = keyActions.createEl("button", { text: t.setCheckKey });
+      checkButton.addEventListener("click", async () => {
+        checkButton.disabled = true;
+        try {
+          await new GeminiClient(this.plugin.http, () => keys.get()).listModels();
+          new Notice(t.setCheckOk);
+        } catch (e) {
+          new Notice(t[`err_${toGeminiError(e).kind}`]);
+        } finally {
+          checkButton.disabled = false;
+        }
+      });
+      const deleteButton = keyActions.createEl("button", { text: t.setApiKeyDelete, cls: "mod-warning" });
+      deleteButton.addEventListener("click", async () => {
+        await keys.clear();
+        new Notice(t.setApiKeyDeletedNotice);
+        this.display();
+      });
     }
 
     new Setting(containerEl)
@@ -125,6 +122,18 @@ export class AadSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         }),
     );
+
+    new Setting(containerEl).setName(t.setAvatarStyle).setDesc(t.setAvatarStyleDesc);
+    renderAvatarStylePicker(containerEl, {
+      selected: s.avatarStyle,
+      lineup: resolveLineup(s.lineup),
+      labels: { symbol: t.setAvatarStyleSymbol, "illustration-a": t.setAvatarStyleIllustrationA },
+      characterLabel: (spec) => charName(spec, uiLang),
+      onSelect: (style: AvatarStyle) => {
+        s.avatarStyle = style;
+        void this.plugin.saveSettings();
+      },
+    });
 
     new Setting(containerEl)
       .setName(t.setAnimation)

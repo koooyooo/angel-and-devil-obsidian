@@ -10,6 +10,8 @@ Write the `memory` object for the banter in the output language. Plain text with
 - `"{{lead.id}}"`: {{lead.name}}'s memo about today, from their persona's point of view.
 - `"{{counter.id}}"`: {{counter.name}}'s memo about today, from their persona's point of view.
 
+  Write each memo **in that character's own speaking style**, the same way as the impression's inner-voice lines. {{lead.name}} writes in polite, warm です・ます (English: warm and encouraging). {{counter.name}} writes in rough, teasing speech such as 〜じゃねえか and 〜ちまえよ (English: snarky and colloquial). Diary memos and content memos use the same voice for that character. Do not write both memos as the same third-person report of what each character did (for example 「称賛しました」 / 「突いてやりました」).
+
   Each memo is a short paragraph of **3–5 sentences** (Japanese: about 150–300 characters; English: about 50–100 words), rich enough that a future banter can pick it up without seeing today's note. Cover, with concrete facts from the note:
   1. **What the note was about**:
      - for a **diary** note: the main events, progress, plans, or feelings of the day;

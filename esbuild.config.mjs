@@ -23,8 +23,8 @@ const context = await esbuild.context({
     "@lezer/lr",
     ...builtinModules,
   ],
-  // Persona / rule prompts are bundled as plain strings.
-  loader: { ".md": "text" },
+  // Persona / rule prompts are bundled as plain strings. Illustration JPEGs become data URLs in main.js.
+  loader: { ".md": "text", ".jpg": "dataurl" },
   format: "cjs",
   target: "es2020",
   logLevel: "info",

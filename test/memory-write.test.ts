@@ -52,6 +52,14 @@ describe("buildMemoryWriteSystemPrompt", () => {
     expect(system).toContain("# Persona: Devil (Counter");
     expect(system).not.toContain("exactly 2 turns");
   });
+
+  it("asks each character to write memos in their own speaking style", () => {
+    const system = buildMemoryWriteSystemPrompt(lineup);
+    expect(system).toContain("in that character's own speaking style");
+    expect(system).toContain("です・ます");
+    expect(system).toContain("〜じゃねえか");
+    expect(system).toContain("Diary memos and content memos use the same voice");
+  });
 });
 
 describe("buildMemoryWriteMessage", () => {

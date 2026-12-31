@@ -4,6 +4,7 @@
  */
 import type { GeminiError } from "../gemini/errors";
 import type { Strings } from "../i18n";
+import type { AvatarStyle } from "../settings-model";
 import type { CharacterSpec, Dialogue, Lang, RevealSpeed } from "../types";
 
 /** Callbacks to the controller. The modal never calls the generator, writer, etc. itself (design doc §2.2). */
@@ -21,6 +22,8 @@ export interface ModalHandlers {
 
 export interface ModalOptions {
   animation: boolean;
+  /** Symbol marks, or Illustration A stills. */
+  avatarStyle: AvatarStyle;
   revealSpeed: RevealSpeed;
   /** Shows the Read aloud button (Phase 2). */
   tts: boolean;

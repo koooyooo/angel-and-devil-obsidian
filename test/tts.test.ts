@@ -188,6 +188,11 @@ describe("mergeSettings", () => {
     expect(merged.tts.speed).toEqual({ ja: 1.2, en: 1.1 });
     expect(merged.tts.confirmEveryTime).toBe(true);
   });
+  it("keeps illustration A and falls back to the symbol style for missing or unknown values", () => {
+    expect(mergeSettings({}).avatarStyle).toBe("symbol");
+    expect(mergeSettings({ avatarStyle: "illustration-a" }).avatarStyle).toBe("illustration-a");
+    expect(mergeSettings({ avatarStyle: "photo" as "symbol" }).avatarStyle).toBe("symbol");
+  });
   it("falls back to default lineup when saved lineup is invalid or duplicated", () => {
     expect(mergeSettings({ lineup: ["angel", "angel"] }).lineup).toEqual(["angel", "devil"]);
     expect(mergeSettings({ lineup: ["only-one"] }).lineup).toEqual(["angel", "devil"]);

@@ -1,4 +1,4 @@
-import { App, Notice, Platform, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
+import { App, Notice, Platform, PluginSettingTab, Setting, requireApiVersion, type SettingDefinitionItem } from "obsidian";
 import { charName, resolveLineup } from "./characters";
 import { GeminiClient } from "./gemini/client";
 import { toGeminiError } from "./gemini/errors";
@@ -464,8 +464,7 @@ export class AadSettingTab extends PluginSettingTab {
 
   /** 1.13+ re-reads definitions; older versions redraw the imperative tab. */
   private refreshTab(): void {
-    const tab = this as PluginSettingTab & { update?: () => void };
-    if (typeof tab.update === "function") tab.update();
+    if (requireApiVersion("1.13.0")) this.update();
     else this.display();
   }
 

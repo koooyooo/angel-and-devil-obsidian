@@ -32,6 +32,9 @@ export const fr: Strings = {
   err_unknown: "Une erreur inattendue s’est produite.",
   setApiKey: "Clé API Gemini",
   setApiKeyDesc: "Votre note n’est envoyée que lorsque vous lancez un dialogue",
+  setHintHelp: "Description",
+  setHintCost: "Ce réglage influe sur le coût de l’API",
+  setHintPrivacy: "Ce réglage concerne ce qui est envoyé ou le stockage de la clé",
   setApiKeyStoredSecret: "Stockée dans le stockage sécurisé d’Obsidian",
   setApiKeyStoredPlain: "Stockée en clair dans data.json (attention lors de la synchronisation ou du partage du coffre)",
   setGetKey: "Obtenir une clé sur Google AI Studio",
@@ -112,6 +115,7 @@ export const fr: Strings = {
   setTtsStyleDesc: "L’anglais fonctionne le mieux (ex. : warm, bright, polite).",
   setMemoryHeading: "Mémoire",
   setMemoryEnabled: "Se souvenir des dialogues",
+  setMemoryEnabledShort: "Tant que l’option est activée, les notes et impressions sont envoyées à l’API Gemini avec votre note.",
   setMemoryEnabledDesc:
     "Après chaque dialogue (même sans l’enregistrer), les deux personnages laissent chacun une note et réécrivent leur impression générale de vous. Les dialogues suivants s’appuient sur cette impression et sur les notes récentes, pour ne pas répéter sans cesse la même remarque. Les notes sont séparées entre les notes de journal et les autres (articles, notes de lecture…), et un dialogue n’utilise que celles de son type ; l’impression est unique et construite à partir des deux. Sont considérées comme journal les notes qui correspondent au dossier et au format de date du module principal Notes quotidiennes (ou, s’il n’est pas configuré, les notes dont le nom commence par une date comme 2026-11-12). Pour une note précise, définissez la propriété angel-and-devil-kind sur diary ou content. Un nouveau dialogue sur la même note le même jour remplace les entrées de ce jour. Tout est conservé sous forme de notes ordinaires dans un dossier du coffre : vous pouvez les lire, les modifier ou les supprimer. Tant que l’option est activée, les notes et impressions sont envoyées à l’API Gemini avec votre note.",
   setMemoryFolder: "Dossier de mémoire",

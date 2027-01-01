@@ -32,6 +32,9 @@ export const de: Strings = {
   err_unknown: "Ein unerwarteter Fehler ist aufgetreten.",
   setApiKey: "Gemini-API-Schlüssel",
   setApiKeyDesc: "Deine Notiz wird nur gesendet, wenn du einen Dialog startest",
+  setHintHelp: "Beschreibung",
+  setHintCost: "Diese Einstellung beeinflusst die API-Kosten",
+  setHintPrivacy: "Diese Einstellung betrifft, was gesendet wird oder wie der Schlüssel gespeichert wird",
   setApiKeyStoredSecret: "Im sicheren Speicher von Obsidian abgelegt",
   setApiKeyStoredPlain: "Im Klartext in data.json gespeichert (Vorsicht beim Synchronisieren oder Teilen des Tresors)",
   setGetKey: "Schlüssel bei Google AI Studio holen",
@@ -112,6 +115,7 @@ export const de: Strings = {
   setTtsStyleDesc: "Englisch funktioniert am besten (z. B. warm, bright, polite).",
   setMemoryHeading: "Gedächtnis",
   setMemoryEnabled: "Dialoge merken",
+  setMemoryEnabledShort: "Solange dies an ist, werden Notizen und Eindrücke zusammen mit deiner Notiz an die Gemini-API gesendet.",
   setMemoryEnabledDesc:
     "Nach jedem Dialog (auch ohne Speichern) hinterlässt jede Figur eine Notiz und schreibt ihren Gesamteindruck von dir neu. Spätere Dialoge bauen auf diesem Eindruck und den neuesten Notizen auf, damit nicht immer derselbe Punkt wiederholt wird. Die Notizen werden getrennt für Tagebucheinträge und andere Notizen (Artikel, Lesenotizen …) geführt, und ein Dialog nutzt nur die seiner Art; der Eindruck ist einer und entsteht aus beiden. Als Tagebuch gelten Notizen, die zu Ordner und Datumsformat des Kern-Plugins „Tägliche Notizen“ passen (oder, falls es nicht eingerichtet ist, Notizen, deren Dateiname mit einem Datum wie 2026-11-12 beginnt). Für eine einzelne Notiz kannst du die Eigenschaft angel-and-devil-kind auf diary oder content setzen. Ein weiterer Dialog zur selben Notiz am selben Tag ersetzt die Einträge dieses Tages. Alles liegt als gewöhnliche Notizen in einem Ordner des Tresors, sodass du es lesen, bearbeiten oder löschen kannst. Solange dies an ist, werden Notizen und Eindrücke zusammen mit deiner Notiz an die Gemini-API gesendet.",
   setMemoryFolder: "Gedächtnisordner",

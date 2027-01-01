@@ -38,6 +38,9 @@ const ja = {
   // settings
   setApiKey: "Gemini API キー",
   setApiKeyDesc: "ノートはボタンを押したときだけ送信されます",
+  setHintHelp: "説明",
+  setHintCost: "この設定は API 料金に影響します",
+  setHintPrivacy: "送信内容やキーの扱いに関わります",
   setApiKeyStoredSecret: "キーはシークレットストレージに保存されます",
   setApiKeyStoredPlain: "キーは data.json に平文で保存されます（Vault の同期・共有に注意）",
   setGetKey: "Google AI Studio でキーを取得",
@@ -117,6 +120,7 @@ const ja = {
   // memory
   setMemoryHeading: "記憶",
   setMemoryEnabled: "掛け合いを記憶する",
+  setMemoryEnabledShort: "オンの間は、メモと印象の内容もノートと一緒に Gemini API に送られます。",
   setMemoryEnabledDesc:
     "掛け合いのたびに（保存しなくても）、2人がそれぞれメモを残し、あなたへの全体的な印象も書き直します。次からは印象と直近のメモを踏まえて、同じ指摘を繰り返さずに話します。メモは日記とそれ以外のノート（記事・読書メモなど）で分けて残し、それぞれ同じ種類のメモだけを使います。印象は両方から作る 1 つです。日記として扱うのは、コアプラグイン「デイリーノート」のフォルダと日付の書式に合うノートです（デイリーノートが未設定なら、ファイル名が 2026-11-12 のような日付で始まるノート）。個別のノートは、プロパティ angel-and-devil-kind を diary / content にして決められます。同じノートを同じ日にもう一度掛け合うと、その日の分は新しい内容で置き換わります。どれも Vault 内のフォルダに普通のノートとして残るので、読んだり直したり消したりできます。オンの間は、メモと印象の内容もノートと一緒に Gemini API に送られます。",
   setMemoryFolder: "記憶フォルダ",
@@ -191,6 +195,9 @@ const en: Strings = {
   err_unknown: "An unexpected error occurred.",
   setApiKey: "Gemini API key",
   setApiKeyDesc: "Your note is sent only when you start a banter",
+  setHintHelp: "Description",
+  setHintCost: "This setting affects API charges",
+  setHintPrivacy: "This setting affects what is sent or how the key is stored",
   setApiKeyStoredSecret: "Stored in Obsidian's secret storage",
   setApiKeyStoredPlain: "Stored in plain text in data.json (take care when syncing or sharing the vault)",
   setGetKey: "Get a key from Google AI Studio",
@@ -268,6 +275,7 @@ const en: Strings = {
   setTtsStyleDesc: "English works best (e.g. warm, bright, polite).",
   setMemoryHeading: "Memory",
   setMemoryEnabled: "Remember banters",
+  setMemoryEnabledShort: "While this is on, the memos and impressions are sent to the Gemini API together with your note.",
   setMemoryEnabledDesc:
     "After every banter (no need to save it), both characters leave a memo and rewrite their overall impression of you. Later banters build on the impression and the latest memos, so the pair does not keep repeating the same point. Memos are kept apart for diary notes and for other notes (articles, book notes, …), and a banter uses the memos of its own kind; the impression is one, built from both. Diary notes are those that match the folder and date format of the core Daily notes plugin (or, if Daily notes is not set up, notes whose file name starts with a date such as 2026-11-12). For a single note, set the property angel-and-devil-kind to diary or content. Another banter on the same note on the same day replaces that day's entries. All are ordinary notes in a vault folder, so you can read, edit, or delete them. While this is on, the memos and impressions are sent to the Gemini API together with your note.",
   setMemoryFolder: "Memory folder",

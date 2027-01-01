@@ -33,6 +33,9 @@ export const zhHans: Strings = {
   // settings
   setApiKey: "Gemini API 密钥",
   setApiKeyDesc: "只有在你点击按钮时才会发送笔记",
+  setHintHelp: "说明",
+  setHintCost: "此设置会影响 API 费用",
+  setHintPrivacy: "此设置涉及发送内容或密钥的保存方式",
   setApiKeyStoredSecret: "密钥保存在 Obsidian 的密钥存储中",
   setApiKeyStoredPlain: "密钥以明文保存在 data.json 中（同步或共享 Vault 时请注意）",
   setGetKey: "在 Google AI Studio 获取密钥",
@@ -111,6 +114,7 @@ export const zhHans: Strings = {
   // memory
   setMemoryHeading: "记忆",
   setMemoryEnabled: "记住斗嘴",
+  setMemoryEnabledShort: "开启期间，备忘和印象也会随笔记一起发送到 Gemini API。",
   setMemoryEnabledDesc:
     "每次斗嘴后（即使不保存），两人都会各自留下备忘，并重写对你的整体印象。之后的斗嘴会参考印象和最近的备忘，不再重复同样的指摘。备忘按日记和其他笔记（文章、读书笔记等）分开保存，每次只使用同类笔记的备忘；印象只有一份，由两类笔记共同构成。符合核心插件“日记”（Daily notes）文件夹和日期格式的笔记会被当作日记（未设置日记插件时，则是文件名以 2026-11-12 这类日期开头的笔记）。对单篇笔记，可以把属性 angel-and-devil-kind 设为 diary 或 content 来指定。同一篇笔记在同一天再次斗嘴时，当天的内容会被新的替换。这些都以普通笔记的形式保存在 Vault 的文件夹中，可以随意查看、修改或删除。开启期间，备忘和印象也会随笔记一起发送到 Gemini API。",
   setMemoryFolder: "记忆文件夹",

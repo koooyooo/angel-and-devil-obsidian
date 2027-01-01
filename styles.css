@@ -909,6 +909,74 @@
   cursor: pointer;
 }
 
+/* ---------- Settings: help / cost / privacy icons ---------- */
+
+.setting-item-name .aad-setting-hints {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 0.35em;
+  vertical-align: middle;
+}
+
+button.aad-setting-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+button.aad-setting-hint:hover,
+button.aad-setting-hint:focus-visible,
+button.aad-setting-hint.is-open {
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+}
+
+button.aad-setting-hint:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 1px;
+}
+
+button.aad-setting-hint-cost {
+  color: var(--text-warning, #b58900);
+}
+
+button.aad-setting-hint-privacy {
+  color: var(--text-accent);
+}
+
+button.aad-setting-hint svg {
+  width: 14px;
+  height: 14px;
+}
+
+.aad-setting-hint-popover {
+  position: fixed;
+  z-index: var(--layer-popover, 1000);
+  max-width: min(28em, calc(100vw - 16px));
+  max-height: min(40vh, 22em);
+  overflow: auto;
+  padding: 0.65em 0.8em;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m, 8px);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: var(--shadow-s, 0 4px 16px rgba(0, 0, 0, 0.18));
+  font-size: var(--font-ui-small);
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
 /* ---------- Settings: API key note (below the key row) ---------- */
 
 .setting-item.aad-key-setting .setting-item-control {

@@ -33,6 +33,9 @@ export const zhHant: Strings = {
   // settings
   setApiKey: "Gemini API 金鑰",
   setApiKeyDesc: "只有在你按下按鈕時才會傳送筆記",
+  setHintHelp: "說明",
+  setHintCost: "此設定會影響 API 費用",
+  setHintPrivacy: "此設定涉及傳送內容或金鑰的保存方式",
   setApiKeyStoredSecret: "金鑰儲存在 Obsidian 的機密儲存空間中",
   setApiKeyStoredPlain: "金鑰以明文儲存在 data.json 中（同步或共用 Vault 時請留意）",
   setGetKey: "在 Google AI Studio 取得金鑰",
@@ -111,6 +114,7 @@ export const zhHant: Strings = {
   // memory
   setMemoryHeading: "記憶",
   setMemoryEnabled: "記住鬥嘴",
+  setMemoryEnabledShort: "開啟期間，備忘和印象也會隨筆記一起傳送到 Gemini API。",
   setMemoryEnabledDesc:
     "每次鬥嘴後（即使不儲存），兩人都會各自留下備忘，並重寫對你的整體印象。之後的鬥嘴會參考印象和最近的備忘，不再重複同樣的指正。備忘依日記和其他筆記（文章、讀書筆記等）分開保存，每次只使用同類筆記的備忘；印象只有一份，由兩類筆記共同構成。符合核心外掛「每日筆記」（Daily notes）資料夾和日期格式的筆記會被當作日記（未設定每日筆記時，則是檔名以 2026-11-12 這類日期開頭的筆記）。對單篇筆記，可以把屬性 angel-and-devil-kind 設為 diary 或 content 來指定。同一篇筆記在同一天再次鬥嘴時，當天的內容會被新的取代。這些都以一般筆記的形式保存在 Vault 的資料夾中，可以隨意查看、修改或刪除。開啟期間，備忘和印象也會隨筆記一起傳送到 Gemini API。",
   setMemoryFolder: "記憶資料夾",

@@ -32,6 +32,9 @@ export const es: Strings = {
   err_unknown: "Se produjo un error inesperado.",
   setApiKey: "Clave de API de Gemini",
   setApiKeyDesc: "Tu nota solo se envía cuando inicias un diálogo",
+  setHintHelp: "Descripción",
+  setHintCost: "Este ajuste afecta al coste de la API",
+  setHintPrivacy: "Este ajuste afecta a lo que se envía o a cómo se guarda la clave",
   setApiKeyStoredSecret: "Guardada en el almacenamiento seguro de Obsidian",
   setApiKeyStoredPlain: "Guardada como texto sin cifrar en data.json (ten cuidado al sincronizar o compartir la bóveda)",
   setGetKey: "Obtener una clave en Google AI Studio",
@@ -112,6 +115,7 @@ export const es: Strings = {
   setTtsStyleDesc: "Funciona mejor en inglés (p. ej., warm, bright, polite).",
   setMemoryHeading: "Memoria",
   setMemoryEnabled: "Recordar los diálogos",
+  setMemoryEnabledShort: "Mientras esté activado, las notas y las impresiones se envían a la API de Gemini junto con tu nota.",
   setMemoryEnabledDesc:
     "Después de cada diálogo (aunque no lo guardes), cada personaje deja una nota y reescribe su impresión general de ti. Los diálogos siguientes parten de esa impresión y de las notas más recientes, para no repetir siempre lo mismo. Las notas se guardan por separado para las entradas de diario y para las demás notas (artículos, notas de lectura…), y cada diálogo usa solo las de su tipo; la impresión es una sola y se construye con ambas. Se consideran diario las notas que coinciden con la carpeta y el formato de fecha del complemento principal Notas diarias (o, si no está configurado, las notas cuyo nombre empieza por una fecha como 2026-11-12). Para una nota concreta, establece la propiedad angel-and-devil-kind en diary o content. Otro diálogo sobre la misma nota el mismo día reemplaza las entradas de ese día. Todo se guarda como notas normales en una carpeta de la bóveda, así que puedes leerlas, editarlas o borrarlas. Mientras esté activado, las notas y las impresiones se envían a la API de Gemini junto con tu nota.",
   setMemoryFolder: "Carpeta de memoria",

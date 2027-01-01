@@ -6,9 +6,11 @@ import { LANGUAGES, isSupportedLanguage } from "./lang";
 import { DEFAULT_MEMORY_FOLDER, normalizeMemoryFolder } from "./memory";
 import type AngelDevilPlugin from "./main";
 import { t, uiLang } from "./platform/obsidian/environment";
+import { hintPlanByName, settingHintPlans, type SettingHintPlan } from "./settings-hints";
 import { type AvatarStyle, DEFAULT_SETTINGS, VOICES, apiKeyHint, hasApiKey } from "./settings-model";
 import type { RevealSpeed } from "./types";
 import { renderAvatarStylePicker } from "./ui/avatar-picker";
+import { attachSettingHints, clearSettingHints, closeHintPopover } from "./ui/setting-hints";
 
 function isRevealSpeed(value: string): value is RevealSpeed {
   return value === "slow" || value === "normal" || value === "fast";
@@ -34,7 +36,7 @@ export class AadSettingTab extends PluginSettingTab {
     const items: SettingDefinitionItem[] = [
       {
         name: t.setApiKey,
-        aliases: [t.setGetKey, t.setCheckKey, t.setApiKeySave, t.setApiKeyDelete],
+        aliases: [t.setGetKey, t.setCheckKey, t.setApiKeySave, t.setApiKeyDelete, t.setApiKeyDesc],
         render: (setting) => {
           setting.setName(t.setApiKey);
           return this.renderApiKey(setting);
@@ -42,12 +44,12 @@ export class AadSettingTab extends PluginSettingTab {
       },
       {
         name: t.setModel,
-        desc: t.setModelDesc,
+        aliases: [t.setModelDesc],
         control: { type: "text", key: "textModel", placeholder: DEFAULT_SETTINGS.textModel },
       },
       {
         name: t.setLanguage,
-        desc: t.setLanguageDesc,
+        aliases: [t.setLanguageDesc],
         control: { type: "dropdown", key: "language", options: languageOptions },
       },
       {
@@ -60,9 +62,9 @@ export class AadSettingTab extends PluginSettingTab {
       },
       {
         name: t.setAvatarStyle,
-        desc: t.setAvatarStyleDesc,
+        aliases: [t.setAvatarStyleDesc],
         render: (setting) => {
-          setting.setName(t.setAvatarStyle).setDesc(t.setAvatarStyleDesc);
+          setting.setName(t.setAvatarStyle);
           const picker = renderAvatarStylePicker(setting.settingEl, {
             selected: s.avatarStyle,
             lineup: resolveLineup(s.lineup),
@@ -78,7 +80,7 @@ export class AadSettingTab extends PluginSettingTab {
       },
       {
         name: t.setAnimation,
-        desc: t.setAnimationDesc,
+        aliases: [t.setAnimationDesc],
         control: { type: "toggle", key: "animation" },
       },
       {
@@ -105,12 +107,12 @@ export class AadSettingTab extends PluginSettingTab {
       },
       {
         name: t.setReply,
-        desc: t.setReplyDesc,
+        aliases: [t.setReplyDesc],
         control: { type: "toggle", key: "reply.enabled" },
       },
       {
         name: t.setMaxChars,
-        desc: t.setMaxCharsDesc,
+        aliases: [t.setMaxCharsDesc],
         control: {
           type: "number",
           key: "maxInputChars",
@@ -124,7 +126,8 @@ export class AadSettingTab extends PluginSettingTab {
         items: [
           {
             name: t.setMemoryEnabled,
-            desc: t.setMemoryEnabledDesc,
+            desc: t.setMemoryEnabledShort,
+            aliases: [t.setMemoryEnabledDesc],
             control: { type: "toggle", key: "memory.enabled" },
           },
           {
@@ -149,7 +152,7 @@ export class AadSettingTab extends PluginSettingTab {
         items: [
           {
             name: t.setTtsEnabled,
-            desc: t.setTtsEnabledDesc,
+            aliases: [t.setTtsEnabledDesc],
             control: { type: "toggle", key: "tts.enabled" },
           },
           {
@@ -159,13 +162,13 @@ export class AadSettingTab extends PluginSettingTab {
           },
           {
             name: t.setTtsConfirm,
-            desc: t.setTtsConfirmDesc,
+            aliases: [t.setTtsConfirmDesc],
             visible: () => this.plugin.settings.tts.enabled,
             control: { type: "toggle", key: "tts.confirmEveryTime" },
           },
           {
             name: t.setTtsAutoplay,
-            desc: t.setTtsAutoplayDesc,
+            aliases: [t.setTtsAutoplayDesc],
             visible: () => this.plugin.settings.tts.enabled,
             control: { type: "toggle", key: "tts.autoplay" },
           },
@@ -193,7 +196,7 @@ export class AadSettingTab extends PluginSettingTab {
               },
               {
                 name: t.setTtsStyle(name),
-                desc: t.setTtsStyleDesc,
+                aliases: [t.setTtsStyleDesc],
                 visible: () => this.plugin.settings.tts.enabled,
                 control: { type: "text" as const, key: `tts.styles.${spec.id}` },
               },
@@ -202,6 +205,7 @@ export class AadSettingTab extends PluginSettingTab {
         ],
       },
     ];
+    this.decorateHintsSoon();
     return items;
   }
 
@@ -340,7 +344,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setModel)
-      .setDesc(t.setModelDesc)
       .addText((text) =>
         text
           .setPlaceholder(DEFAULT_SETTINGS.textModel)
@@ -351,7 +354,7 @@ export class AadSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl).setName(t.setLanguage).setDesc(t.setLanguageDesc).addDropdown((d) => {
+    new Setting(containerEl).setName(t.setLanguage).addDropdown((d) => {
       d.addOption("auto", t.setLanguageAuto);
       for (const l of LANGUAGES) d.addOption(l.code, l.native);
       d.setValue(s.language).onChange(async (value) => {
@@ -372,7 +375,7 @@ export class AadSettingTab extends PluginSettingTab {
         }),
     );
 
-    new Setting(containerEl).setName(t.setAvatarStyle).setDesc(t.setAvatarStyleDesc);
+    new Setting(containerEl).setName(t.setAvatarStyle);
     renderAvatarStylePicker(containerEl, {
       selected: s.avatarStyle,
       lineup: resolveLineup(s.lineup),
@@ -386,7 +389,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setAnimation)
-      .setDesc(t.setAnimationDesc)
       .addToggle((tg) =>
         tg.setValue(s.animation).onChange(async (value) => {
           s.animation = value;
@@ -436,7 +438,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setReply)
-      .setDesc(t.setReplyDesc)
       .addToggle((tg) =>
         tg.setValue(s.reply.enabled).onChange(async (value) => {
           s.reply.enabled = value;
@@ -446,7 +447,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setMaxChars)
-      .setDesc(t.setMaxCharsDesc)
       .addText((text) => {
         text.inputEl.type = "number";
         text.setValue(String(s.maxInputChars)).onChange(async (value) => {
@@ -460,6 +460,52 @@ export class AadSettingTab extends PluginSettingTab {
 
     this.displayMemory(containerEl);
     this.displayTts(containerEl);
+    this.decorateHints();
+  }
+
+  override update(): void {
+    super.update();
+    this.decorateHintsSoon();
+  }
+
+  override refreshDomState(): void {
+    super.refreshDomState();
+    this.decorateHintsSoon();
+  }
+
+  override hide(): void {
+    closeHintPopover();
+    clearSettingHints(this.containerEl);
+    super.hide();
+  }
+
+  /** Declarative rows can be filled after the current render turn. */
+  private decorateHintsSoon(): void {
+    this.decorateHints();
+    const view = this.containerEl.ownerDocument.defaultView;
+    view?.queueMicrotask(() => this.decorateHints());
+    view?.requestAnimationFrame(() => this.decorateHints());
+  }
+
+  private hintPlans(): SettingHintPlan[] {
+    const styleNames = resolveLineup(this.plugin.settings.lineup).map((spec) => t.setTtsStyle(charName(spec, uiLang)));
+    return settingHintPlans(t, styleNames);
+  }
+
+  private decorateHints(): void {
+    const plans = hintPlanByName(this.hintPlans());
+    for (const row of Array.from(this.containerEl.querySelectorAll(".setting-item"))) {
+      if (!(row instanceof HTMLElement) || row.hasClass("setting-item-heading")) continue;
+      const nameEl = row.querySelector(".setting-item-name");
+      if (!(nameEl instanceof HTMLElement)) continue;
+      const plan = plans.get(settingRowName(nameEl));
+      if (!plan || (!plan.help && !plan.cost && !plan.privacy)) continue;
+      attachSettingHints(
+        nameEl,
+        { help: plan.help, cost: plan.cost, privacy: plan.privacy },
+        { help: t.setHintHelp, cost: t.setHintCost, privacy: t.setHintPrivacy },
+      );
+    }
   }
 
   /** 1.13+ re-reads definitions; older versions redraw the imperative tab. */
@@ -565,7 +611,7 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setMemoryEnabled)
-      .setDesc(t.setMemoryEnabledDesc)
+      .setDesc(t.setMemoryEnabledShort)
       .addToggle((tg) =>
         tg.setValue(memory.enabled).onChange(async (value) => {
           memory.enabled = value;
@@ -606,7 +652,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setTtsEnabled)
-      .setDesc(t.setTtsEnabledDesc)
       .addToggle((tg) =>
         tg.setValue(tts.enabled).onChange(async (value) => {
           tts.enabled = value;
@@ -629,7 +674,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setTtsConfirm)
-      .setDesc(t.setTtsConfirmDesc)
       .addToggle((tg) =>
         tg.setValue(tts.confirmEveryTime).onChange(async (value) => {
           tts.confirmEveryTime = value;
@@ -639,7 +683,6 @@ export class AadSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName(t.setTtsAutoplay)
-      .setDesc(t.setTtsAutoplayDesc)
       .addToggle((tg) =>
         tg.setValue(tts.autoplay).onChange(async (value) => {
           tts.autoplay = value;
@@ -678,7 +721,6 @@ export class AadSettingTab extends PluginSettingTab {
       });
       new Setting(containerEl)
         .setName(t.setTtsStyle(name))
-        .setDesc(t.setTtsStyleDesc)
         .addText((text) =>
           text.setValue(currentStyle).onChange(async (value) => {
             tts.styles[who] = value.trim() || spec.defaultStyle;
@@ -686,5 +728,13 @@ export class AadSettingTab extends PluginSettingTab {
           }),
         );
     }
+    this.decorateHints();
   }
+}
+
+function settingRowName(nameEl: HTMLElement): string {
+  const clone = nameEl.cloneNode(true);
+  if (!(clone instanceof HTMLElement)) return nameEl.textContent?.trim() ?? "";
+  for (const hints of Array.from(clone.querySelectorAll(".aad-setting-hints"))) hints.remove();
+  return clone.textContent?.trim() ?? "";
 }

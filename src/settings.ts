@@ -464,12 +464,12 @@ export class AadSettingTab extends PluginSettingTab {
   }
 
   override update(): void {
-    super.update();
+    if (requireApiVersion("1.13.0")) super.update();
     this.decorateHintsSoon();
   }
 
   override refreshDomState(): void {
-    super.refreshDomState();
+    if (requireApiVersion("1.13.0")) super.refreshDomState();
     this.decorateHintsSoon();
   }
 
